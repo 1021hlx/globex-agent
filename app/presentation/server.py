@@ -131,8 +131,9 @@ def build_app() -> FastAPI:
     from app.presentation.automations import register_automation_routes
     register_automation_routes(api, lambda: getattr(container(), 'automation_service', None))
     register_confirmation_routes(api, lambda: container().confirmations)
-    from app.presentation.central_catalog import register_offer_routes
+    from app.presentation.central_catalog import register_catalog_routes, register_offer_routes
     register_offer_routes(api, lambda: container().trade_store)
+    register_catalog_routes(api, lambda: container().product_repo, lambda: container().trade_store)
     from app.presentation.central_media import register_central_media_routes
     register_central_media_routes(api, lambda: container().trade_store)
     from app.presentation.central_payments import register_payment_routes

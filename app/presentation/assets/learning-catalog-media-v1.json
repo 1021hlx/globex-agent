@@ -1,0 +1,999 @@
+{
+  "version": "2026-12-08-v1",
+  "kind": "illustration",
+  "assets": {
+    "P98101": {
+      "url": "/products/learning-travel-v1.png",
+      "cell": 0,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98102": {
+      "url": "/products/learning-travel-v1.png",
+      "cell": 1,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98103": {
+      "url": "/products/learning-travel-v1.png",
+      "cell": 2,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98104": {
+      "url": "/products/learning-travel-v1.png",
+      "cell": 3,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98105": {
+      "url": "/products/learning-travel-v1.png",
+      "cell": 4,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98106": {
+      "url": "/products/learning-travel-v1.png",
+      "cell": 5,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98107": {
+      "url": "/products/learning-travel-v1.png",
+      "cell": 6,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98108": {
+      "url": "/products/learning-travel-v1.png",
+      "cell": 7,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98109": {
+      "url": "/products/learning-travel-v1.png",
+      "cell": 8,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98110": {
+      "url": "/products/learning-travel-v1.png",
+      "cell": 9,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98111": {
+      "url": "/products/learning-travel-v1.png",
+      "cell": 10,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98112": {
+      "url": "/products/learning-travel-v1.png",
+      "cell": 11,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98113": {
+      "url": "/products/learning-electronics-v1.png",
+      "cell": 0,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98114": {
+      "url": "/products/learning-electronics-v1.png",
+      "cell": 1,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98115": {
+      "url": "/products/learning-electronics-v1.png",
+      "cell": 2,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98116": {
+      "url": "/products/learning-electronics-v1.png",
+      "cell": 3,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98117": {
+      "url": "/products/learning-electronics-v1.png",
+      "cell": 4,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98118": {
+      "url": "/products/learning-electronics-v1.png",
+      "cell": 5,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98119": {
+      "url": "/products/learning-electronics-v1.png",
+      "cell": 6,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98120": {
+      "url": "/products/learning-electronics-v1.png",
+      "cell": 7,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98121": {
+      "url": "/products/learning-electronics-v1.png",
+      "cell": 8,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98122": {
+      "url": "/products/learning-electronics-v1.png",
+      "cell": 9,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98123": {
+      "url": "/products/learning-electronics-v1.png",
+      "cell": 10,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98124": {
+      "url": "/products/learning-electronics-v1.png",
+      "cell": 11,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98125": {
+      "url": "/products/learning-home-v1.png",
+      "cell": 0,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98126": {
+      "url": "/products/learning-home-v1.png",
+      "cell": 1,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98127": {
+      "url": "/products/learning-home-v1.png",
+      "cell": 2,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98128": {
+      "url": "/products/learning-home-v1.png",
+      "cell": 3,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98129": {
+      "url": "/products/learning-home-v1.png",
+      "cell": 4,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98130": {
+      "url": "/products/learning-home-v1.png",
+      "cell": 5,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98131": {
+      "url": "/products/learning-home-v1.png",
+      "cell": 6,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98132": {
+      "url": "/products/learning-home-v1.png",
+      "cell": 7,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98133": {
+      "url": "/products/learning-home-v1.png",
+      "cell": 8,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98134": {
+      "url": "/products/learning-home-v1.png",
+      "cell": 9,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98135": {
+      "url": "/products/learning-home-v1.png",
+      "cell": 10,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98136": {
+      "url": "/products/learning-home-v1.png",
+      "cell": 11,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98137": {
+      "url": "/products/learning-outdoors-v1.png",
+      "cell": 0,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98138": {
+      "url": "/products/learning-outdoors-v1.png",
+      "cell": 1,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98139": {
+      "url": "/products/learning-outdoors-v1.png",
+      "cell": 2,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98140": {
+      "url": "/products/learning-outdoors-v1.png",
+      "cell": 3,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98141": {
+      "url": "/products/learning-outdoors-v1.png",
+      "cell": 4,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98142": {
+      "url": "/products/learning-outdoors-v1.png",
+      "cell": 5,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98143": {
+      "url": "/products/learning-outdoors-v1.png",
+      "cell": 6,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98144": {
+      "url": "/products/learning-outdoors-v1.png",
+      "cell": 7,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98145": {
+      "url": "/products/learning-outdoors-v1.png",
+      "cell": 8,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98146": {
+      "url": "/products/learning-outdoors-v1.png",
+      "cell": 9,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98147": {
+      "url": "/products/learning-outdoors-v1.png",
+      "cell": 10,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98148": {
+      "url": "/products/learning-outdoors-v1.png",
+      "cell": 11,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98149": {
+      "url": "/products/learning-kitchen-v1.png",
+      "cell": 0,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98150": {
+      "url": "/products/learning-kitchen-v1.png",
+      "cell": 1,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98151": {
+      "url": "/products/learning-kitchen-v1.png",
+      "cell": 2,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98152": {
+      "url": "/products/learning-kitchen-v1.png",
+      "cell": 3,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98153": {
+      "url": "/products/learning-kitchen-v1.png",
+      "cell": 4,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98154": {
+      "url": "/products/learning-kitchen-v1.png",
+      "cell": 5,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98155": {
+      "url": "/products/learning-kitchen-v1.png",
+      "cell": 6,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98156": {
+      "url": "/products/learning-kitchen-v1.png",
+      "cell": 7,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98157": {
+      "url": "/products/learning-kitchen-v1.png",
+      "cell": 8,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98158": {
+      "url": "/products/learning-kitchen-v1.png",
+      "cell": 9,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98159": {
+      "url": "/products/learning-kitchen-v1.png",
+      "cell": 10,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98160": {
+      "url": "/products/learning-kitchen-v1.png",
+      "cell": 11,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98161": {
+      "url": "/products/learning-office-v1.png",
+      "cell": 0,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98162": {
+      "url": "/products/learning-office-v1.png",
+      "cell": 1,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98163": {
+      "url": "/products/learning-office-v1.png",
+      "cell": 2,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98164": {
+      "url": "/products/learning-office-v1.png",
+      "cell": 3,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98165": {
+      "url": "/products/learning-office-v1.png",
+      "cell": 4,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98166": {
+      "url": "/products/learning-office-v1.png",
+      "cell": 5,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98167": {
+      "url": "/products/learning-office-v1.png",
+      "cell": 6,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98168": {
+      "url": "/products/learning-office-v1.png",
+      "cell": 7,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98169": {
+      "url": "/products/learning-office-v1.png",
+      "cell": 8,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98170": {
+      "url": "/products/learning-office-v1.png",
+      "cell": 9,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98171": {
+      "url": "/products/learning-office-v1.png",
+      "cell": 10,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98172": {
+      "url": "/products/learning-office-v1.png",
+      "cell": 11,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98173": {
+      "url": "/products/learning-apparel-v1.png",
+      "cell": 0,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98174": {
+      "url": "/products/learning-apparel-v1.png",
+      "cell": 1,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98175": {
+      "url": "/products/learning-apparel-v1.png",
+      "cell": 2,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98176": {
+      "url": "/products/learning-apparel-v1.png",
+      "cell": 3,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98177": {
+      "url": "/products/learning-apparel-v1.png",
+      "cell": 4,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98178": {
+      "url": "/products/learning-apparel-v1.png",
+      "cell": 5,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98179": {
+      "url": "/products/learning-apparel-v1.png",
+      "cell": 6,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98180": {
+      "url": "/products/learning-apparel-v1.png",
+      "cell": 7,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98181": {
+      "url": "/products/learning-apparel-v1.png",
+      "cell": 8,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98182": {
+      "url": "/products/learning-apparel-v1.png",
+      "cell": 9,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98183": {
+      "url": "/products/learning-apparel-v1.png",
+      "cell": 10,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98184": {
+      "url": "/products/learning-apparel-v1.png",
+      "cell": 11,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98185": {
+      "url": "/products/learning-care-v1.png",
+      "cell": 0,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98186": {
+      "url": "/products/learning-care-v1.png",
+      "cell": 1,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98187": {
+      "url": "/products/learning-care-v1.png",
+      "cell": 2,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98188": {
+      "url": "/products/learning-care-v1.png",
+      "cell": 3,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98189": {
+      "url": "/products/learning-care-v1.png",
+      "cell": 4,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98190": {
+      "url": "/products/learning-care-v1.png",
+      "cell": 5,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98191": {
+      "url": "/products/learning-care-v1.png",
+      "cell": 6,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98192": {
+      "url": "/products/learning-care-v1.png",
+      "cell": 7,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98193": {
+      "url": "/products/learning-care-v1.png",
+      "cell": 8,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98194": {
+      "url": "/products/learning-care-v1.png",
+      "cell": 9,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98195": {
+      "url": "/products/learning-p98195-v1.png"
+    },
+    "P98196": {
+      "url": "/products/learning-care-v1.png",
+      "cell": 11,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98197": {
+      "url": "/products/learning-baby-v1.png",
+      "cell": 0,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98198": {
+      "url": "/products/learning-baby-v1.png",
+      "cell": 1,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98199": {
+      "url": "/products/learning-baby-v1.png",
+      "cell": 2,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98200": {
+      "url": "/products/learning-baby-v1.png",
+      "cell": 3,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98201": {
+      "url": "/products/learning-baby-v1.png",
+      "cell": 4,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98202": {
+      "url": "/products/learning-baby-v1.png",
+      "cell": 5,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98203": {
+      "url": "/products/learning-baby-v1.png",
+      "cell": 6,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98204": {
+      "url": "/products/learning-baby-v1.png",
+      "cell": 7,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98205": {
+      "url": "/products/learning-baby-v1.png",
+      "cell": 8,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98206": {
+      "url": "/products/learning-baby-v1.png",
+      "cell": 9,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98207": {
+      "url": "/products/learning-baby-v1.png",
+      "cell": 10,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98208": {
+      "url": "/products/learning-baby-v1.png",
+      "cell": 11,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98209": {
+      "url": "/products/learning-pets-v1.png",
+      "cell": 0,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98210": {
+      "url": "/products/learning-pets-v1.png",
+      "cell": 1,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98211": {
+      "url": "/products/learning-pets-v1.png",
+      "cell": 2,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98212": {
+      "url": "/products/learning-pets-v1.png",
+      "cell": 3,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98213": {
+      "url": "/products/learning-pets-v1.png",
+      "cell": 4,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98214": {
+      "url": "/products/learning-pets-v1.png",
+      "cell": 5,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98215": {
+      "url": "/products/learning-pets-v1.png",
+      "cell": 6,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98216": {
+      "url": "/products/learning-pets-v1.png",
+      "cell": 7,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98217": {
+      "url": "/products/learning-pets-v1.png",
+      "cell": 8,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98218": {
+      "url": "/products/learning-pets-v1.png",
+      "cell": 9,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98219": {
+      "url": "/products/learning-pets-v1.png",
+      "cell": 10,
+      "columns": 4,
+      "rows": 4
+    },
+    "P98220": {
+      "url": "/products/learning-pets-v1.png",
+      "cell": 11,
+      "columns": 4,
+      "rows": 4
+    }
+  },
+  "products": {
+    "P98101": "P98101",
+    "P98102": "P98102",
+    "P98103": "P98103",
+    "P98104": "P98104",
+    "P98105": "P98105",
+    "P98106": "P98106",
+    "P98107": "P98107",
+    "P98108": "P98108",
+    "P98109": "P98109",
+    "P98110": "P98110",
+    "P98111": "P98111",
+    "P98112": "P98112",
+    "P98113": "P98113",
+    "P98114": "P98114",
+    "P98115": "P98115",
+    "P98116": "P98116",
+    "P98117": "P98117",
+    "P98118": "P98118",
+    "P98119": "P98119",
+    "P98120": "P98120",
+    "P98121": "P98121",
+    "P98122": "P98122",
+    "P98123": "P98123",
+    "P98124": "P98124",
+    "P98125": "P98125",
+    "P98126": "P98126",
+    "P98127": "P98127",
+    "P98128": "P98128",
+    "P98129": "P98129",
+    "P98130": "P98130",
+    "P98131": "P98131",
+    "P98132": "P98132",
+    "P98133": "P98133",
+    "P98134": "P98134",
+    "P98135": "P98135",
+    "P98136": "P98136",
+    "P98137": "P98137",
+    "P98138": "P98138",
+    "P98139": "P98139",
+    "P98140": "P98140",
+    "P98141": "P98141",
+    "P98142": "P98142",
+    "P98143": "P98143",
+    "P98144": "P98144",
+    "P98145": "P98145",
+    "P98146": "P98146",
+    "P98147": "P98147",
+    "P98148": "P98148",
+    "P98149": "P98149",
+    "P98150": "P98150",
+    "P98151": "P98151",
+    "P98152": "P98152",
+    "P98153": "P98153",
+    "P98154": "P98154",
+    "P98155": "P98155",
+    "P98156": "P98156",
+    "P98157": "P98157",
+    "P98158": "P98158",
+    "P98159": "P98159",
+    "P98160": "P98160",
+    "P98161": "P98161",
+    "P98162": "P98162",
+    "P98163": "P98163",
+    "P98164": "P98164",
+    "P98165": "P98165",
+    "P98166": "P98166",
+    "P98167": "P98167",
+    "P98168": "P98168",
+    "P98169": "P98169",
+    "P98170": "P98170",
+    "P98171": "P98171",
+    "P98172": "P98172",
+    "P98173": "P98173",
+    "P98174": "P98174",
+    "P98175": "P98175",
+    "P98176": "P98176",
+    "P98177": "P98177",
+    "P98178": "P98178",
+    "P98179": "P98179",
+    "P98180": "P98180",
+    "P98181": "P98181",
+    "P98182": "P98182",
+    "P98183": "P98183",
+    "P98184": "P98184",
+    "P98185": "P98185",
+    "P98186": "P98186",
+    "P98187": "P98187",
+    "P98188": "P98188",
+    "P98189": "P98189",
+    "P98190": "P98190",
+    "P98191": "P98191",
+    "P98192": "P98192",
+    "P98193": "P98193",
+    "P98194": "P98194",
+    "P98195": "P98195",
+    "P98196": "P98196",
+    "P98197": "P98197",
+    "P98198": "P98198",
+    "P98199": "P98199",
+    "P98200": "P98200",
+    "P98201": "P98201",
+    "P98202": "P98202",
+    "P98203": "P98203",
+    "P98204": "P98204",
+    "P98205": "P98205",
+    "P98206": "P98206",
+    "P98207": "P98207",
+    "P98208": "P98208",
+    "P98209": "P98209",
+    "P98210": "P98210",
+    "P98211": "P98211",
+    "P98212": "P98212",
+    "P98213": "P98213",
+    "P98214": "P98214",
+    "P98215": "P98215",
+    "P98216": "P98216",
+    "P98217": "P98217",
+    "P98218": "P98218",
+    "P98219": "P98219",
+    "P98220": "P98220"
+  },
+  "skus": {
+    "P98101-S1": "P98101",
+    "P98101-S2": "P98101",
+    "P98102-S1": "P98102",
+    "P98103-S1": "P98103",
+    "P98104-S1": "P98104",
+    "P98104-S2": "P98104",
+    "P98105-S1": "P98105",
+    "P98106-S1": "P98106",
+    "P98107-S1": "P98107",
+    "P98107-S2": "P98107",
+    "P98108-S1": "P98108",
+    "P98109-S1": "P98109",
+    "P98110-S1": "P98110",
+    "P98111-S1": "P98111",
+    "P98112-S1": "P98112",
+    "P98113-S1": "P98113",
+    "P98113-S2": "P98113",
+    "P98114-S1": "P98114",
+    "P98115-S1": "P98115",
+    "P98116-S1": "P98116",
+    "P98117-S1": "P98117",
+    "P98118-S1": "P98118",
+    "P98119-S1": "P98119",
+    "P98119-S2": "P98119",
+    "P98120-S1": "P98120",
+    "P98121-S1": "P98121",
+    "P98122-S1": "P98122",
+    "P98122-S2": "P98122",
+    "P98123-S1": "P98123",
+    "P98124-S1": "P98124",
+    "P98125-S1": "P98125",
+    "P98125-S2": "P98125",
+    "P98126-S1": "P98126",
+    "P98127-S1": "P98127",
+    "P98128-S1": "P98128",
+    "P98128-S2": "P98128",
+    "P98129-S1": "P98129",
+    "P98130-S1": "P98130",
+    "P98131-S1": "P98131",
+    "P98131-S2": "P98131",
+    "P98132-S1": "P98132",
+    "P98133-S1": "P98133",
+    "P98134-S1": "P98134",
+    "P98135-S1": "P98135",
+    "P98136-S1": "P98136",
+    "P98137-S1": "P98137",
+    "P98138-S1": "P98138",
+    "P98139-S1": "P98139",
+    "P98140-S1": "P98140",
+    "P98140-S2": "P98140",
+    "P98141-S1": "P98141",
+    "P98142-S1": "P98142",
+    "P98143-S1": "P98143",
+    "P98144-S1": "P98144",
+    "P98145-S1": "P98145",
+    "P98146-S1": "P98146",
+    "P98147-S1": "P98147",
+    "P98148-S1": "P98148",
+    "P98149-S1": "P98149",
+    "P98149-S2": "P98149",
+    "P98150-S1": "P98150",
+    "P98151-S1": "P98151",
+    "P98152-S1": "P98152",
+    "P98152-S2": "P98152",
+    "P98153-S1": "P98153",
+    "P98154-S1": "P98154",
+    "P98155-S1": "P98155",
+    "P98156-S1": "P98156",
+    "P98157-S1": "P98157",
+    "P98158-S1": "P98158",
+    "P98159-S1": "P98159",
+    "P98160-S1": "P98160",
+    "P98161-S1": "P98161",
+    "P98161-S2": "P98161",
+    "P98162-S1": "P98162",
+    "P98163-S1": "P98163",
+    "P98164-S1": "P98164",
+    "P98165-S1": "P98165",
+    "P98166-S1": "P98166",
+    "P98167-S1": "P98167",
+    "P98167-S2": "P98167",
+    "P98168-S1": "P98168",
+    "P98169-S1": "P98169",
+    "P98170-S1": "P98170",
+    "P98171-S1": "P98171",
+    "P98172-S1": "P98172",
+    "P98173-S1": "P98173",
+    "P98173-S2": "P98173",
+    "P98174-S1": "P98174",
+    "P98174-S2": "P98174",
+    "P98175-S1": "P98175",
+    "P98175-S2": "P98175",
+    "P98176-S1": "P98176",
+    "P98176-S2": "P98176",
+    "P98177-S1": "P98177",
+    "P98177-S2": "P98177",
+    "P98178-S1": "P98178",
+    "P98178-S2": "P98178",
+    "P98179-S1": "P98179",
+    "P98179-S2": "P98179",
+    "P98180-S1": "P98180",
+    "P98180-S2": "P98180",
+    "P98181-S1": "P98181",
+    "P98181-S2": "P98181",
+    "P98182-S1": "P98182",
+    "P98182-S2": "P98182",
+    "P98183-S1": "P98183",
+    "P98184-S1": "P98184",
+    "P98185-S1": "P98185",
+    "P98185-S2": "P98185",
+    "P98186-S1": "P98186",
+    "P98187-S1": "P98187",
+    "P98188-S1": "P98188",
+    "P98188-S2": "P98188",
+    "P98189-S1": "P98189",
+    "P98190-S1": "P98190",
+    "P98191-S1": "P98191",
+    "P98191-S2": "P98191",
+    "P98192-S1": "P98192",
+    "P98193-S1": "P98193",
+    "P98194-S1": "P98194",
+    "P98195-S1": "P98195",
+    "P98196-S1": "P98196",
+    "P98197-S1": "P98197",
+    "P98197-S2": "P98197",
+    "P98198-S1": "P98198",
+    "P98199-S1": "P98199",
+    "P98200-S1": "P98200",
+    "P98200-S2": "P98200",
+    "P98201-S1": "P98201",
+    "P98202-S1": "P98202",
+    "P98203-S1": "P98203",
+    "P98204-S1": "P98204",
+    "P98205-S1": "P98205",
+    "P98206-S1": "P98206",
+    "P98207-S1": "P98207",
+    "P98208-S1": "P98208",
+    "P98209-S1": "P98209",
+    "P98209-S2": "P98209",
+    "P98210-S1": "P98210",
+    "P98211-S1": "P98211",
+    "P98212-S1": "P98212",
+    "P98212-S2": "P98212",
+    "P98213-S1": "P98213",
+    "P98214-S1": "P98214",
+    "P98215-S1": "P98215",
+    "P98215-S2": "P98215",
+    "P98216-S1": "P98216",
+    "P98217-S1": "P98217",
+    "P98218-S1": "P98218",
+    "P98219-S1": "P98219",
+    "P98220-S1": "P98220"
+  }
+}

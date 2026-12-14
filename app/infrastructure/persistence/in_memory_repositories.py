@@ -76,6 +76,10 @@ class InMemoryProductRepository(ProductRepository):
     async def list_all(self) -> list[Product]:
         return await self._refresh_inventory(list(self._products.values()))
 
+    def catalog_entries(self) -> tuple[Product, ...]:
+        """提供目录资料，用于先筛选分页再读取报价。"""
+        return tuple(self._products.values())
+
 
 class InMemoryOrderRepository(OrderRepository):
     def __init__(self) -> None:

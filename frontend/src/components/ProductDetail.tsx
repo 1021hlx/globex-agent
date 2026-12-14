@@ -57,6 +57,8 @@ export default function ProductDetail({
   );
   const sku = product.skus.find((item) => item.sku_id === skuId),
     landed = product.landed_price;
+  const price = sku?.price_major ?? product.price_major;
+  const quoteReady = quoteState === "ready";
   const sharedRefs=sharedBySku[skuId]||[];
   const sharedRef=sharedRefs.find(ref=>ref.role==="main")||sharedRefs[0];
   useEffect(()=>{
@@ -94,10 +96,8 @@ export default function ProductDetail({
             <h2>{product.title}</h2>
             <div className="detail-price-row">
               <strong className="detail-price">
-                {quoteState!=="ready"?"报价待确认":money(
-                  sku?.price_major ?? product.price_major,
-                  sku?.currency ?? product.currency,
-                )}
+                {!quoteReady ? "报价待确认" : !Number.isFinite(price) ? "不可售" :
+                  money(price, sku?.currency ?? product.currency)}
               </strong>
               <span className="detail-price-kind">当前规格商品价</span>
             </div>
@@ -123,7 +123,8 @@ export default function ProductDetail({
                 />
                 <span>{item.spec}</span>
                 <small>
-                  {quoteState!=="ready"?"库存待确认":item.stock > 0 ? `可用 ${item.stock}` : "暂不可售"}
+                  {!quoteReady ? "库存待确认" : !Number.isFinite(item.price_major) ? "不可售" :
+                    item.stock > 0 ? `可用 ${item.stock}` : "售罄"}
                 </small>
               </label>
             ))}
@@ -213,6 +214,7 @@ export default function ProductDetail({
           <button
             className="detail-compare"
             aria-label="用当前规格比较"
+            disabled={!quoteReady || !Number.isFinite(price)}
             onClick={() =>
               onCompare(
                 sku

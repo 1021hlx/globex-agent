@@ -1,0 +1,4 @@
+interface:
+  display_name: "项目源码研习导师"
+  short_description: "从真实项目生成循序渐进的源码课程，配套本地学习网站、动手实验和进度档案"
+  default_prompt: "使用 $project-source-tutor 带我系统学习当前项目，从一条真实请求的执行链路开始。"

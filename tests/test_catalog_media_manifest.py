@@ -4,6 +4,7 @@ from pathlib import Path
 import httpx
 from fastapi import FastAPI
 from app.presentation.product_media import media_manifest, register_product_media_routes
+from commerce.resources import resource_root
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -18,11 +19,33 @@ async def test_public_manifest_is_readonly_and_contains_no_buyer_fields():
         assert (await client.post('/commerce/product-media')).status_code == 405
 
 
+def test_learning_catalog_uses_a_distinct_image_for_each_product():
+    manifest = media_manifest()
+    catalog = ROOT / 'examples/catalog/learning-catalog-v1.jsonl'
+    products = [json.loads(line) for line in catalog.read_text(encoding='utf-8').splitlines()]
+    assets = []
+    assert len(products) == 120
+    for product in products:
+        product_id = product['product_id']
+        assets.append(manifest['assets'][manifest['products'][product_id]])
+        for sku in product['skus']:
+            assert manifest['skus'][sku['sku_id']] == product_id
+    assert len({(asset['url'], asset.get('cell')) for asset in assets}) == len(products)
+
+
 def test_manifest_references_packaged_images_and_exact_catalog_skus():
     manifest = media_manifest()
-    records = {p['product_id']: p for p in map(json.loads, (ROOT/'data/catalog-v3.jsonl').read_text().splitlines())}
+    reference = ROOT / 'data/catalog-v3.jsonl'
+    if not reference.is_file():
+        reference = resource_root() / 'data/catalog-v3.jsonl'
+    learning = ROOT / 'examples/catalog/learning-catalog-v1.jsonl'
+    records = {
+        product['product_id']: product
+        for path in (reference, learning)
+        for product in map(json.loads, path.read_text(encoding='utf-8').splitlines())
+    }
     assert manifest['kind'] == 'illustration'
-    assert len(manifest['products']) == 3440
+    assert len(manifest['products']) == 3560
     for identifier, name in manifest['products'].items():
         assert identifier in records
         assert name in manifest['assets']

@@ -11,29 +11,57 @@ import socket
 import subprocess
 import sys
 import time
+from uuid import uuid4
 from urllib.error import URLError
 from urllib.request import ProxyHandler, build_opener
 
 PROJECT = Path(__file__).resolve().parents[1]
+TEACHING_MODEL_TEMPLATE = """# 仅供教学环境使用。配置你明确选择的聊天和 embedding 网关。
+LLM_BASE_URL=
+LLM_API_KEY=
+LLM_MODEL=
+EMBEDDING_BASE_URL=
+EMBEDDING_API_KEY=
+EMBEDDING_MODEL=text-embedding-v4
+EMBEDDING_DIM=1024
+RERANKER_MODE=disabled
+"""
 
 
-def environment(project: Path, *, external: bool = False, runtime_dir: Path | None = None) -> dict[str, str]:
+def environment(project: Path, *, external: bool = False, runtime_dir: Path | None = None,
+                teaching: bool = False) -> dict[str, str]:
     try:
         from dotenv import dotenv_values
     except ImportError:
         raise RuntimeError("依赖尚未安装，请执行 uv sync --frozen --extra local") from None
-    env = {k: v for k, v in dotenv_values(project / '.env').items() if v is not None}
+    profile = project / '.env'
+    if teaching:
+        profile = (runtime_dir or project / 'runtime/teaching') / 'model.env'
+        if profile.is_symlink():
+            raise RuntimeError('教学模型配置须保存在教学目录中。')
+    env = {k: v for k, v in dotenv_values(profile, interpolate=not teaching).items() if v is not None}
     # 与宿主 LangfuseConfig 一致，保留原文以便拒绝变量引用，不能先展开其它密钥。
-    raw = dotenv_values(project / '.env', interpolate=False)
+    raw = dotenv_values(profile, interpolate=False)
     for name in ('LANGFUSE_BASE_URL', 'LANGFUSE_PUBLIC_KEY', 'LANGFUSE_SECRET_KEY'):
         if raw.get(name) is not None:
             env[name] = raw[name]
-    env.update(os.environ)
+    if teaching:
+        # 教学网关只由独立配置指定，避免继承原环境的模型、向量、遥测与媒体服务。
+        prefixes = ('LLM_', 'EMBEDDING_', 'KNOWLEDGE_', 'COMMERCE_', 'AGENT_', 'MODEL_', 'RERANKER_',
+                    'LANGFUSE_', 'OTEL_', 'TAVILY_', 'ASR_', 'MULTIMODAL_', 'IDENTITY_', 'PROMPT_',
+                    'SEMANTIC_CACHE_', 'REDIS_', 'QDRANT_', 'DATABASE_', 'MYSQL_')
+        env.update({k: v for k, v in os.environ.items() if not k.startswith(prefixes)})
+        env['PYTHON_DOTENV_DISABLED'] = '1'
+        for name in ('LANGFUSE_BASE_URL', 'LANGFUSE_PUBLIC_KEY', 'LANGFUSE_SECRET_KEY'):
+            env.setdefault(name, '')
+        env.setdefault('RERANKER_MODE', 'disabled')
+    else:
+        env.update(os.environ)
     env['PYTHONUTF8'] = '1'
     env['PYTHONUNBUFFERED'] = '1'
     if not external:
         from scripts.bootstrap_local import load_environment
-        env.update(load_environment(project, runtime_dir=runtime_dir))
+        env.update(load_environment(project, runtime_dir=runtime_dir, teaching=teaching))
         # 演示进程只使用自己的宿主状态，不接管旧会话、共享向量或 Redis。
         data = Path(env['DATA_DIR'])
         env.update(DATABASE_URL='sqlite+aiosqlite:///' + (data / 'globex.db').as_posix(),
@@ -50,17 +78,42 @@ def preflight(project: Path, env: dict[str, str], *, external: bool = False) -> 
     for name in ('LLM_BASE_URL', 'LLM_API_KEY', 'LLM_MODEL', 'COMMERCE_SERVICE_URL',
                  'COMMERCE_BUYER_TOKEN', 'KNOWLEDGE_SERVICE_URL', 'KNOWLEDGE_BUYER_TOKEN'):
         if not env.get(name, '').strip():
-            problems.append(f'缺少 {name}；请填写后端 .env 或进程环境')
+            problems.append(f'缺少 {name}；请检查当前模式的模型配置或运行参数')
     for name in ('LLM_BASE_URL', 'COMMERCE_SERVICE_URL', 'KNOWLEDGE_SERVICE_URL'):
         if env.get(name) and not env[name].startswith(('https://', 'http://')):
             problems.append(f'{name} 必须是 http(s) 地址')
     if not external:
         catalog = Path(env.get('GLOBEX_CATALOG_PATH', ''))
         if not catalog.is_file():
-            problems.append('演示商品目录缺失；请检查 runtime/local，不要覆盖已有交易库')
+            problems.append('商品目录缺失；请检查当前运行目录，不要覆盖已有交易库')
         if not Path(env.get('COMMERCE_DB_PATH', '')).is_file():
-            problems.append('本地中央库缺失；先执行 uv run python scripts/dev.py init --demo')
+            problems.append('本地中央库缺失；请检查当前运行目录和初始化模式')
     return problems
+
+
+def prepare_products(project: Path, env: dict[str, str], runtime: Path, *, expected_count: int) -> dict:
+    """用独立进程准备全量文本向量，释放本地 Qdrant 后另启 API。"""
+    report_dir = runtime / 'reports'
+    report_dir.mkdir(parents=True, exist_ok=True)
+    report_path = report_dir / f'product-vectors-{uuid4().hex}.json'
+    print('正在准备教学商品向量。已完成的批次在重试时可复用。', flush=True)
+    result = subprocess.run(
+        [sys.executable, '-m', 'scripts.sync_product_vectors', '--report', str(report_path)],
+        cwd=project, env=child_environment(env, 'globex'),
+    )
+    try:
+        report = json.loads(report_path.read_text(encoding='utf-8'))
+    except (OSError, ValueError) as exc:
+        raise RuntimeError(f'商品向量准备未完成，请检查模型配置及报告：{report_path}') from exc
+    if isinstance(report, dict):
+        counts = [report.get(key) for key in ('total_products', 'reused_products', 'written_products', 'pending_products')]
+        if (result.returncode == 0 and report.get('complete') is True
+                and all(type(count) is int and count >= 0 for count in counts)
+                and counts[0] == expected_count and counts[3] == 0
+                and counts[1] + counts[2] == expected_count):
+            print(f'商品向量已就绪：{expected_count} 件，复用 {counts[1]} 件。报告：{report_path}', flush=True)
+            return report
+    raise RuntimeError(f'商品向量未全部就绪，未启动教学服务。报告：{report_path}')
 
 
 def service_specs(env: dict[str, str], *, external: bool, port: int,
@@ -154,7 +207,11 @@ def run_services(project: Path, env: dict[str, str], specs, log_dir: Path, timeo
                 raise RuntimeError(f'{name} 启动失败，请检查 {logfile}')
             print(f'{name} 已就绪：http://127.0.0.1:{port}', flush=True)
         print('后端已启动。此终端需保持运行；Ctrl+C 停止本次启动的服务。', flush=True)
-        print('前端另开终端：npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort', flush=True)
+        api_port = next(port for name, port, *_ in specs if name == 'globex')
+        frontend = 'dev' if api_port == 8200 else 'dev:demo'
+        if api_port not in (8000, 8200):
+            print(f'前端请先设置 API_PROXY_TARGET=http://127.0.0.1:{api_port}', flush=True)
+        print(f'前端另开终端：npm --prefix frontend run {frontend}', flush=True)
         while all(child.poll() is None for child in children):
             time.sleep(.5)
         raise RuntimeError(f'子服务意外退出，请检查 {log_dir}')
@@ -172,50 +229,74 @@ def run_services(project: Path, env: dict[str, str], specs, log_dir: Path, timeo
 
 def main(argv: list[str] | None = None, *, project: Path = PROJECT) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('init', 'check', 'start', 'status', 'stop'))
-    parser.add_argument('--demo', action='store_true', help='显式创建合成商品、价格和库存，只写全新演示库')
-    parser.add_argument('--external', action='store_true', help='只启动 Globex，连接 .env 中的外部中央服务')
-    parser.add_argument('--runtime-dir', type=Path, help='独立运行目录，默认 runtime/local')
-    parser.add_argument('--port', type=int, default=8000)
-    parser.add_argument('--commerce-port', type=int, default=8003)
-    parser.add_argument('--knowledge-port', type=int, default=8004)
+    parser.add_argument('action', choices=('init', 'check', 'prepare', 'start', 'status', 'stop'))
+    from scripts.bootstrap_local import add_runtime_modes
+    add_runtime_modes(parser, allow_external=True)
+    parser.add_argument('--runtime-dir', type=Path, help='独立运行目录，教学默认 runtime/teaching，演示默认 runtime/local')
+    parser.add_argument('--port', type=int, help='Globex 端口，教学默认 8200，演示默认 8000')
+    parser.add_argument('--commerce-port', type=int, help='Commerce 端口，教学默认 8203，演示默认 8003')
+    parser.add_argument('--knowledge-port', type=int, help='Knowledge 端口，教学默认 8204，演示默认 8004')
     parser.add_argument('--startup-timeout', type=float, default=180)
     args = parser.parse_args(argv)
+    teaching = args.mode == 'teaching'
+    external = args.mode == 'external'
+    port = args.port if args.port is not None else (8200 if teaching else 8000)
+    commerce_port = args.commerce_port if args.commerce_port is not None else (8203 if teaching else 8003)
+    knowledge_port = args.knowledge_port if args.knowledge_port is not None else (8204 if teaching else 8004)
+    runtime = (args.runtime_dir or project / (
+        'runtime/teaching' if teaching else 'runtime/external' if external else 'runtime/local'
+    )).expanduser().absolute()
     try:
+        if args.action == 'prepare' and not teaching:
+            raise RuntimeError('prepare 仅适用于完整教学模式，请加 --teaching。')
         if args.action == 'stop':
             print('独立模式在启动终端按 Ctrl+C 停止；不会终止其它终端或共享服务。')
             return 0
         if args.action == 'init':
-            if args.external:
+            if external:
                 raise RuntimeError('--external 连接已有中台，不需要创建本地演示库')
             from scripts.bootstrap_local import initialize
-            result = initialize(project, demo=args.demo, runtime_dir=args.runtime_dir)
+            result = initialize(project, demo=args.mode == 'demo', teaching=teaching, runtime_dir=runtime)
             print(json.dumps(result, ensure_ascii=False, indent=2))
-            target = project / '.env'
+            target = runtime / 'model.env' if teaching else project / '.env'
             if not target.exists():
+                content = TEACHING_MODEL_TEMPLATE if teaching else (project / '.env.example').read_text(encoding='utf-8')
                 descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
                 with os.fdopen(descriptor, 'w', encoding='utf-8') as output:
-                    output.write((project / '.env.example').read_text(encoding='utf-8'))
-            print('请在 .env 填写 LLM_BASE_URL、LLM_API_KEY、LLM_MODEL，再执行 check。')
+                    output.write(content)
+            profile = '教学运行目录下的 model.env' if teaching else '.env'
+            print(f'请在 {profile} 配置聊天与 embedding 模型，再用相同模式执行 check。')
             return 0
-        specs = service_specs({}, external=args.external, port=args.port,
-                              commerce_port=args.commerce_port, knowledge_port=args.knowledge_port)
+        specs = service_specs({}, external=external, port=port,
+                              commerce_port=commerce_port, knowledge_port=knowledge_port)
         if args.action == 'status':
             states = [(name, healthy(port, path)) for name, port, path, _ in specs]
             for name, ready in states:
                 print(f'{name}: ' + ('在线' if ready else '未就绪'))
             return 0 if all(ready for _, ready in states) else 1
-        env = environment(project, external=args.external, runtime_dir=args.runtime_dir)
-        if not args.external:
-            env['COMMERCE_SERVICE_URL'] = f'http://127.0.0.1:{args.commerce_port}'
-            env['KNOWLEDGE_SERVICE_URL'] = f'http://127.0.0.1:{args.knowledge_port}'
-        problems = preflight(project, env, external=args.external)
+        if teaching:
+            from scripts.bootstrap_local import validate_teaching_runtime
+            manifest = validate_teaching_runtime(project, runtime)
+            print(f'教学数据完整：{manifest["catalog_count"]} 件商品，{manifest["sku_count"]} 个 SKU，'
+                  f'{manifest["knowledge"]["document_count"]} 篇知识。', flush=True)
+        env = environment(project, external=external, runtime_dir=runtime, teaching=teaching)
+        if teaching and env.get('KNOWLEDGE_MODEL_URL', '').strip():
+            raise RuntimeError('教学知识使用 lexical_only 发布；切换知识模型需要重建索引。')
+        if not external:
+            env['COMMERCE_SERVICE_URL'] = f'http://127.0.0.1:{commerce_port}'
+            env['KNOWLEDGE_SERVICE_URL'] = f'http://127.0.0.1:{knowledge_port}'
+        problems = preflight(project, env, external=external)
         if problems:
             raise RuntimeError('\n'.join(problems))
         if args.action == 'check':
             print('依赖、目录及必填配置检查通过。密钥有效性、模型调用和外部服务连通性尚未验证。')
             return 0
-        runtime = args.runtime_dir or project / ('runtime/external' if args.external else 'runtime/local')
+        if teaching:
+            if args.action == 'start':
+                check_ports(specs)
+            prepare_products(project, env, runtime, expected_count=manifest['catalog_count'])
+            if args.action == 'prepare':
+                return 0
         return run_services(project, env, specs, runtime / 'logs', args.startup_timeout)
     except (RuntimeError, ValueError, OSError, ImportError) as exc:
         print(f'启动检查未通过：{exc}', file=sys.stderr)
@@ -223,4 +304,6 @@ def main(argv: list[str] | None = None, *, project: Path = PROJECT) -> int:
 
 
 if __name__ == '__main__':
+    if not __package__:
+        sys.path.insert(0, str(PROJECT))
     raise SystemExit(main())

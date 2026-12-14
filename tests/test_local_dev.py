@@ -77,10 +77,16 @@ def test_failed_start_cleans_up_only_spawned_children(monkeypatch, tmp_path):
     assert child.terminated
 
 
-def test_status_does_not_require_model_key_or_initialization(monkeypatch, tmp_path, capsys):
-    monkeypatch.setattr(local_dev, 'healthy', lambda *args: True)
+@pytest.mark.parametrize('flags,ports', [
+    ([], {8203, 8204, 8200}),
+    (['--teaching'], {8203, 8204, 8200}),
+    (['--demo'], {8003, 8004, 8000}),
+    (['--external'], {8000}),
+])
+def test_status_checks_selected_ports_without_initialization(monkeypatch, tmp_path, capsys, flags, ports):
+    monkeypatch.setattr(local_dev, 'healthy', lambda port, path: port in ports)
     monkeypatch.setattr(local_dev, 'environment', lambda *a, **kw: pytest.fail('status 不应读取凭据'))
-    assert local_dev.main(['status'], project=tmp_path) == 0
+    assert local_dev.main(['status', *flags], project=tmp_path) == 0
     assert 'globex: 在线' in capsys.readouterr().out
 
 

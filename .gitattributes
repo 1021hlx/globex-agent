@@ -1,0 +1,2 @@
+# 教材校验使用发行文件的原始字节，Windows 检出也保留 LF。
+/knowledge/teaching-v1/** text eol=lf

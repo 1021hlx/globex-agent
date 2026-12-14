@@ -4,9 +4,20 @@ import json
 from pathlib import Path
 from fastapi.responses import JSONResponse
 
+_ASSETS = Path(__file__).parent / 'assets'
+
+
 @lru_cache(maxsize=1)
 def media_manifest():
-    return json.loads((Path(__file__).parent / 'assets/product-media-v1.json').read_text(encoding='utf-8'))
+    reference = json.loads((_ASSETS / 'product-media-v1.json').read_text(encoding='utf-8'))
+    learning = json.loads((_ASSETS / 'learning-catalog-media-v1.json').read_text(encoding='utf-8'))
+    return {
+        'version': f"{reference['version']}+{learning['version']}",
+        'kind': reference['kind'],
+        'assets': learning['assets'] | reference['assets'],
+        'products': learning['products'] | reference['products'],
+        'skus': learning['skus'] | reference['skus'],
+    }
 
 def register_product_media_routes(api):
     @api.get('/commerce/product-media')

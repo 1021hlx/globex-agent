@@ -66,7 +66,7 @@ def test_fresh_runtime_starts_without_parent_projects_or_existing_catalog(tmp_pa
     try:
         with log_path.open('wb') as log:
             options = {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == 'nt' else {}
-            process = subprocess.Popen([sys.executable, 'scripts/dev.py', 'start', '--runtime-dir', str(runtime),
+            process = subprocess.Popen([sys.executable, 'scripts/dev.py', 'start', '--demo', '--runtime-dir', str(runtime),
                 '--port', str(api_port), '--commerce-port', str(commerce_port), '--knowledge-port', str(knowledge_port),
                 '--startup-timeout', '90'], cwd=PROJECT, env=env, stdout=log, stderr=subprocess.STDOUT, **options)
             deadline = time.monotonic() + 100

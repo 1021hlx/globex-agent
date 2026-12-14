@@ -26,25 +26,27 @@
 
 在 AI 工具中打开本仓库，可输入：
 
-> 按 README 安装依赖。全新 clone 使用 init --demo 初始化隔离演示环境；已有数据与 .env 不覆盖。检查配置和端口，启动前后端，分别验证健康检查与一次选购。缺少模型凭据时列出需要填写的字段，不打印密钥。
+> 按 README 安装依赖。默认使用 runtime/teaching/ 完整教学版，全新 clone 执行 init。保留已有数据和模型配置。检查配置和端口，启动前后端，分别验证健康检查与一次选购。缺少模型凭据时列出需要填写的字段，不打印密钥。
 
-### 独立 clone：首次启动
+### 默认开发环境（完整教学版）
+
+后续开发以 Git `main` 上的完整教学版为基准。默认使用 `runtime/teaching/`，包含 3,700 件商品、7,105 个 SKU 和 16 个品类的 32 篇知识。已有环境直接从第 3 步开始。
 
 以下命令在 `globex-agent` 根目录执行，适用于 macOS、Linux 和 Windows PowerShell。LLM 须支持 OpenAI 兼容的工具调用与流式输出；embedding 须支持 `/v1/embeddings`。
 
 公共 Commerce、Knowledge 的版本化 wheel 已包含在 [vendor/wheels](vendor/wheels)，安装不再依赖仓库外的中文目录。公共工程仍是唯一源码维护位置，分发包由同步脚本生成；买卖两端继续通过同一个 Commerce 服务读写订单。
 
-**1. 安装依赖并初始化演示数据**。
+**1. 安装依赖并初始化教学数据**。
 
 ```bash
 uv sync --frozen --extra local
 npm --prefix frontend ci
-uv run --frozen --extra local python scripts/dev.py init --demo
+uv run --frozen --extra local python scripts/dev.py init
 ```
 
-`init --demo` 在 `runtime/local/` 创建中央库 `commerce.sqlite3`、宿主目录 `globex/` 和含随机服务令牌的私有 `config.json`，并导入小型合成商品目录，**不创建订单，不迁移或覆盖已有业务库**。示例价格、库存、店铺及 mock 支付/退款只用于本机体验；重复初始化保留已有数据。没有 `.env` 时创建模板，已有文件不改动。不带 `--demo` 时创建空商品库，不会构建完整参考目录的向量。
+`init` 从 Commerce 安装包导入商品，发布教学知识，并在 `runtime/teaching/` 下创建独立的交易库、服务配置和模型配置模板。重复初始化会校验已有数据，保留订单和库存。价格、支付和退款均用于模拟。
 
-**2. 在根目录 `.env` 填写模型配置**。
+**2. 在 `runtime/teaching/model.env` 填写模型配置**。
 
 ```dotenv
 LLM_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
@@ -54,9 +56,9 @@ EMBEDDING_MODEL=text-embedding-v4
 EMBEDDING_DIM=1024
 ```
 
-填写真实密钥并确认模型已开通。更换供应商时同步修改地址、模型 ID 和向量维度；embedding 可单独设置 `EMBEDDING_BASE_URL`、`EMBEDDING_API_KEY`。首次启动会为演示商品调用 embedding，之后复用索引；模型调用可能计费。**未配置有效模型密钥时，AI 选购不可用**。
+填写已开通的模型地址、名称和密钥。embedding 可单独设置 `EMBEDDING_BASE_URL`、`EMBEDDING_API_KEY`。教学环境独立读取此文件，根目录 `.env` 留给旧测试版和其他显式配置的模式。
 
-首次体验默认使用远程 embedding、本地 Qdrant，不要求下载本机 ONNX 模型或准备 18081/18082 服务。默认关闭重排；Knowledge 启动为空库、未配置模型时采用 `lexical_only`，不会把示例当作已发布的知识。完整知识检索需另外导入、审核并发布资料。
+`start` 启动前会增量准备全量商品向量，也可单独执行 `scripts/dev.py prepare`。缺失的向量会将对应的教学商品检索文本发送至配置的 embedding 服务，可能产生费用，已完成的批次会复用。使用本地 Qdrant，默认关闭重排，教学知识使用关键词检索。
 
 **3. 检查并启动后端**。
 
@@ -65,15 +67,15 @@ uv run --frozen --extra local python scripts/dev.py check
 uv run --frozen --extra local python scripts/dev.py start
 ```
 
-`check` 列出依赖、数据和配置缺项，不输出令牌。`start` 在前台运行 Commerce（8003）、Knowledge（8004）和 Globex（8000），按依赖顺序检查就绪。保持终端打开，按 `Ctrl+C` 只停止本次启动的进程；数据保留。已有进程占用端口时先核对归属，不自动杀进程。
+`check` 列出依赖、数据和配置缺项，不输出令牌。`start` 在前台运行 Commerce（8203）、Knowledge（8204）和 Globex（8200），按依赖顺序检查就绪。保持终端打开，按 `Ctrl+C` 只停止本次启动的进程；数据保留。已有进程占用端口时先核对归属，不自动杀进程。
 
 **4. 另开终端启动前端**。
 
 ```bash
-npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
+npm --prefix frontend run dev
 ```
 
-访问 [http://127.0.0.1:5173](http://127.0.0.1:5173)。前端将 `/commerce`、`/health` 代理到 8000，通常无需配置 CORS 或 `VITE_API_BASE`。默认演示用户为 **`pao-coder`**，无需登录。
+访问 [http://127.0.0.1:5283](http://127.0.0.1:5283)。若终端曾设置 `API_PROXY_TARGET`，先取消该变量以恢复默认代理。前端将 `/commerce`、`/health` 代理到 8200，通常无需配置 CORS 或 `VITE_API_BASE`。默认演示用户为 **`pao-coder`**，无需登录。
 
 检查服务状态：
 
@@ -81,7 +83,7 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
 uv run --frozen --extra local python scripts/dev.py status
 ```
 
-也可访问 [Globex 健康检查](http://127.0.0.1:8000/health)、[Commerce 健康检查](http://127.0.0.1:8003/v1/health)、[Knowledge 健康检查](http://127.0.0.1:8004/health) 和 [API 文档](http://127.0.0.1:8000/docs)。再发送“预算 300 元以内，找一个寄到中国的轻便背包”，检查流式回答与商品卡；**健康检查通过不代表模型或交易链路已验收**。
+也可访问 [Globex 健康检查](http://127.0.0.1:8200/health)、[Commerce 健康检查](http://127.0.0.1:8203/v1/health)、[Knowledge 健康检查](http://127.0.0.1:8204/health) 和 [API 文档](http://127.0.0.1:8200/docs)。再发送“预算 300 元以内，找一个寄到中国的轻便背包”，检查流式回答与商品卡；**健康检查通过不代表模型或交易链路已验收**。
 
 前端生产构建预览：
 
@@ -91,6 +93,19 @@ npm --prefix frontend run preview -- --host 127.0.0.1 --port 5174 --strictPort
 ```
 
 Preview 使用 `dist/`，源码修改后需重新构建。
+
+### 旧测试版（仅回归时使用）
+
+`runtime/local/` 保留原测试数据。仅在复现旧行为时使用以下命令，和默认教学版分开运行。
+
+```bash
+uv run --frozen --extra local python scripts/dev.py check --demo
+uv run --frozen --extra local python scripts/dev.py start --demo
+# 另开终端，前端 5173 代理到 8000
+npm --prefix frontend run dev:demo
+```
+
+旧测试版使用根目录 `.env`，后端端口为 8000、8003、8004。新建小型测试库用 `init --demo`（12 件商品），空库用 `init --empty --runtime-dir <新目录>`，后续命令沿用对应参数。已有教学命令仍可显式加 `--teaching`。两套数据互不合并，切换无需迁移。下方课程工作区和外部模式若使用 8000 端口，也可使用 `dev:demo` 连接。
 
 ### 恢复已有课程工作区
 
@@ -190,7 +205,7 @@ flowchart TD
 
 点击输入区模型名可搜索、选择模型并调整窗口与思考参数；“模型管理”控制显示和默认选项。主行是展示名，副行 `API · 模型ID` 才是请求型号。同端点、凭据、协议和型号去重；隐藏不删除配置或历史。新会话默认需单独设置，已有会话保持原绑定。
 
-[configs/models.yaml](configs/models.yaml) 定义模板，首次沿用 `.env` 的模型、窗口与回退配置。预设含 Qwen3.8 Max/Flash、Qwen3.7 Plus/Flash，保留 2026-10-08 核对的 1M 窗口来源与日期。待连接预设须经管理员验证后才可选择，失败可重试；已有同型号或相同配置不重复创建。
+[configs/models.yaml](configs/models.yaml) 定义模板，首次沿用当前模式配置文件的模型、窗口与回退配置。预设含 Qwen3.8 Max/Flash、Qwen3.7 Plus/Flash，保留 2026-10-08 核对的 1M 窗口来源与日期。待连接预设须经管理员验证后才可选择，失败可重试；已有同型号或相同配置不重复创建。
 
 页面配置追加修订到 SQLite，不写回 `.env`。每轮冻结快照，生成中修改下一轮生效，等待 ASK 审批时保留原参数。切换到更小窗口须先通过容量检查，否则保留原选择并提示整理。**本地预算不改变模型能力**：`local_budget` 只在声明上限内取离散档位，也不扩大 Harness 的 48K 工作目标。
 
@@ -221,12 +236,12 @@ Token 默认由 AgentScope SDK 估算并按同模型、同网关保守校准。�
 
 ## 数据保存在哪里
 
-代码默认 `DATA_DIR` 为工程 `data/`；独立演示启动器将其隔离在 `runtime/local/globex/`。下表中的 `data/` 均指实际 `DATA_DIR`，自定义目录建议用绝对路径。
+代码默认 `DATA_DIR` 为工程 `data/`；默认开发启动器将其隔离在 `runtime/teaching/globex/`。下表中的 `data/` 均指实际 `DATA_DIR`，自定义目录建议用绝对路径。
 
 | 数据 | 位置 / 归属 |
 | --- | --- |
 | Agent 会话、对话流水与旧偏好迁移来源 | `data/globex.db`，按买家/会话隔离 |
-| 商品、交易确认、订单、库存、支付与售后 | 公共 Commerce 权威库；独立演示为 `runtime/local/commerce.sqlite3`，完整课程工作区沿用 `commerce-service/runtime/commerce.sqlite3` |
+| 商品、交易确认、订单、库存、支付与售后 | 公共 Commerce 权威库；默认开发为 `runtime/teaching/commerce.sqlite3`，完整课程工作区沿用 `commerce-service/runtime/commerce.sqlite3` |
 | AG-UI run、消息、状态、重放事件及自动化定义、执行、重试与审计 | `data/ag_ui_runs.db`；按买家隔离，自动化执行预约在同库事务校验 |
 | 长期偏好、向量、版本、来源、审计与迁移标记 | `data/buyer_memory.db`；旧偏好首次访问时提炼迁移 |
 | 买家个人 Skill 与不可变修订 | `data/buyer_skills.db` |
@@ -353,12 +368,12 @@ make eval-harness-release HARNESS_RUN_DIR=eval/verification/NEW_HARNESS_RELEASE
 
 | 现象 | 优先检查 |
 | --- | --- |
-| `COMMERCE_CONFIG_INVALID` 或中央/知识服务连不上 | 首次 clone 先 `init --demo`，再用 `check`、`start`；直接 uvicorn 必须自行注入公共服务地址及买家令牌 |
+| `COMMERCE_CONFIG_INVALID` 或中央/知识服务连不上 | 首次 clone 先 `init`，再用 `check`、`start`；直接 uvicorn 必须自行注入公共服务地址及买家令牌 |
 | `No module named commerce` / `knowledge`，或仍寻找仓库外公共目录 | 更新到包含 `vendor/wheels` 的版本，执行 `uv sync --frozen --extra local`；使用本项目虚拟环境，不要直接调用系统 Uvicorn |
-| 缺少 `data/catalog-v3.jsonl` | 商品完整目录随 Commerce 包交付；更新依赖后执行 `init --demo` 创建本机演示子集，不需要索取旧数据库 |
+| 缺少 `data/catalog-v3.jsonl` | 商品完整目录随 Commerce 包交付；更新依赖后执行 `init` 创建完整教学目录，不需要索取旧数据库 |
 | `No module named fastembed` | 仅完整课程共享检索模式需要 `uv sync --frozen --extra retrieval`；独立演示不依赖本机 FastEmbed |
 | 中文路径触发 `UnicodeDecodeError` / `.pth` 错误 | 使用新启动入口；手动运行 Python 时在 macOS 设置 `LC_ALL=en_US.UTF-8 PYTHONUTF8=1` |
-| 缺少 `LLM_API_KEY` / 401 / 403 | 根目录 `.env`、环境变量覆盖、模型访问权限；不要输出完整密钥 |
+| 缺少 `LLM_API_KEY` / 401 / 403 | 默认检查 `runtime/teaching/model.env`、模型访问权限；不要输出完整密钥 |
 | 429 或等待很久 | 网关配额、并发上限、请求间隔、备用模型权限；检查实际降级事件 |
 | `/health` 200，但无商品或效果差 | 模型/embedding/reranker 日志和实际 `recall_strategy`；健康检查不验效果 |
 | Qdrant 目录被锁 | 是否有第二个 API 或 worker 使用相同本地目录；多进程改用服务端 Qdrant |
@@ -436,7 +451,8 @@ frontend/            React 页面、AG-UI 客户端与前端测试
 configs/models.yaml  当前模型迁移模板、窗口档位与计数默认配置
 knowledge/           隔离 fixture 品类知识及来源清单
 vendor/wheels/       由公共工程构建的版本化分发包，含完整合成商品目录
-runtime/local/       独立演示的配置、中央库、商品子集与宿主数据
+runtime/teaching/    默认开发环境，完整教学商品、知识、中央库与宿主数据
+runtime/local/       旧版测试环境，仅显式使用
 data/                其它部署的宿主数据；交易归公共 Commerce
 scripts/             统一启动、冒烟、评测、版本管理、身份 token 等 CLI
 tests/、eval/        后端回归、冻结用例与验收证据

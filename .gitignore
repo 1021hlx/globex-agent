@@ -83,4 +83,5 @@ frontend/dist/
 
 # 独立 clone 本地配置、随机令牌与交易/会话库。
 /runtime/local/
+/runtime/teaching/
 /runtime/external/

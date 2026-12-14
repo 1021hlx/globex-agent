@@ -1,0 +1,4702 @@
+{
+  "categoryCount": 16,
+  "documentCount": 32,
+  "documents": [
+    {
+      "categoryId": "electronics.mobile.power-adapters",
+      "contentFile": "teaching-buyer-electronics.mobile.power-adapters.md",
+      "documentId": "teaching-buyer-electronics.mobile.power-adapters",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "buyer-adapter-compatibility",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        },
+        {
+          "paragraphId": "buyer-adapter-de",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "buyer-category",
+      "paragraphCount": 8,
+      "paragraphMetadata": {
+        "buyer-adapter-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-adapter-clarify": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-adapter-compare": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-adapter-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-adapter-quote": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-adapter-relax": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-adapter-specs": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-adapter-terms": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "6fbe147d5f3cd4a45cdc79e79eed4027840c5783d22a0b281723db1190580b5d",
+      "sourceFile": "buyer/categories/power-adapters.md",
+      "sourceSha256": "e3754cdab407d148a7415603d2a58cbde23846e1c327ae755c863f2624b1fef8",
+      "title": "充电头采购知识（教学版）"
+    },
+    {
+      "categoryId": "electronics.mobile.power-adapters",
+      "contentFile": "teaching-seller-electronics.mobile.power-adapters.md",
+      "documentId": "teaching-seller-electronics.mobile.power-adapters",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "seller-adapter-amazon",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        },
+        {
+          "paragraphId": "seller-adapter-acos",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "seller-category",
+      "paragraphCount": 8,
+      "paragraphMetadata": {
+        "seller-adapter-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-adapter-checklist": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-adapter-claims": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-adapter-copy": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-adapter-fulfillment": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-adapter-identity": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-adapter-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-adapter-profit": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "9955e27461a851425244ac4f40e2ec64f5e714c3e6f74e50caf115ca648a27a0",
+      "sourceFile": "seller/categories/power-adapters.md",
+      "sourceSha256": "fe79020ad3869a24315abc9c4c219dca05f4f0cc57dbab131d0c90ca3517e2e1",
+      "title": "充电头经营知识（教学版）"
+    },
+    {
+      "categoryId": "electronics.mobile.charging-cables",
+      "contentFile": "teaching-buyer-electronics.mobile.charging-cables.md",
+      "documentId": "teaching-buyer-electronics.mobile.charging-cables",
+      "excludedParagraphs": [],
+      "knowledgeSpace": "buyer-category",
+      "paragraphCount": 7,
+      "paragraphMetadata": {
+        "buyer-cable-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-cable-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-cable-object": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-cable-quote": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-cable-selection": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-cable-specs": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-cable-terms": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "7a6a3cedcc49da6220919489e0ac0925f1743eab06f29015201d8608d864f972",
+      "sourceFile": "buyer/categories/charging-cables.md",
+      "sourceSha256": "e10fc5c05e53b1031e3bc38d635a04942793375d921d582feba61e7149d88ac0",
+      "title": "数据线采购知识（教学版）"
+    },
+    {
+      "categoryId": "electronics.mobile.charging-cables",
+      "contentFile": "teaching-seller-electronics.mobile.charging-cables.md",
+      "documentId": "teaching-seller-electronics.mobile.charging-cables",
+      "excludedParagraphs": [],
+      "knowledgeSpace": "seller-category",
+      "paragraphCount": 7,
+      "paragraphMetadata": {
+        "seller-cable-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-cable-checklist": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-cable-copy": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-cable-facts": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-cable-pricing": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-cable-research": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-cable-rule": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "6071677d26bd1a4bcd925ebefa49bd2e59faa490188609156dde7f0e1756ec7d",
+      "sourceFile": "seller/categories/charging-cables.md",
+      "sourceSha256": "457b1d93027fe3c8b6dbcd0900d4479996cc40201356de5b7d766df712762a20",
+      "title": "数据线经营知识（教学版）"
+    },
+    {
+      "categoryId": "apparel.tops.knit-tshirts",
+      "contentFile": "teaching-buyer-apparel.tops.knit-tshirts.md",
+      "documentId": "teaching-buyer-apparel.tops.knit-tshirts",
+      "excludedParagraphs": [],
+      "knowledgeSpace": "buyer-category",
+      "paragraphCount": 8,
+      "paragraphMetadata": {
+        "buyer-tshirt-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-tshirt-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-tshirt-object": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-tshirt-process": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-tshirt-quality": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-tshirt-quote": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-tshirt-size": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-tshirt-terms": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "617b91d3181bd0ca08e26c51d2ff9e211258e6d394eb56bcee5aa86a2171d7fe",
+      "sourceFile": "buyer/categories/knit-tshirts.md",
+      "sourceSha256": "e4f9533c7a7a39c023125df388bccec93c6c61cfb87a49880910aa3814e36fd9",
+      "title": "针织 T 恤采购知识（教学版）"
+    },
+    {
+      "categoryId": "apparel.tops.knit-tshirts",
+      "contentFile": "teaching-seller-apparel.tops.knit-tshirts.md",
+      "documentId": "teaching-seller-apparel.tops.knit-tshirts",
+      "excludedParagraphs": [],
+      "knowledgeSpace": "seller-category",
+      "paragraphCount": 8,
+      "paragraphMetadata": {
+        "seller-tshirt-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-tshirt-checklist": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-tshirt-claims": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-tshirt-content": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-tshirt-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-tshirt-profit": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-tshirt-rule": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-tshirt-stock": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "19f6dd8b2447db5dc9e594a134ca8fbaa0e8465d3210a579440498080b1976bc",
+      "sourceFile": "seller/categories/knit-tshirts.md",
+      "sourceSha256": "251e9c99c2044a3c98863c7d193e7290a571d3a6908d1afffa0c3d5c10fe23a8",
+      "title": "针织 T 恤经营知识（教学版）"
+    },
+    {
+      "categoryId": "electronics.mobile.power-adapters.usb-c-gan",
+      "contentFile": "teaching-buyer-electronics.mobile.power-adapters.usb-c-gan.md",
+      "documentId": "teaching-buyer-electronics.mobile.power-adapters.usb-c-gan",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "buyer-gan-de",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "buyer-category",
+      "paragraphCount": 7,
+      "paragraphMetadata": {
+        "buyer-gan-acceptance": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-gan-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-gan-clarify": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-gan-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-gan-quote": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-gan-specs": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-gan-terms": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "fc73746d34cdcf8db04dec549a8a8634587eabde75ba9934ea0fbf4bbe8f7263",
+      "sourceFile": "buyer/categories/usb-c-gan.md",
+      "sourceSha256": "aa81c19c837fdbfc75e1484b0be8ae132273a3280f0156a264410f8600f2ee63",
+      "title": "单口氮化镓充电头采购知识（教学版）"
+    },
+    {
+      "categoryId": "electronics.mobile.power-adapters.multiport",
+      "contentFile": "teaching-buyer-electronics.mobile.power-adapters.multiport.md",
+      "documentId": "teaching-buyer-electronics.mobile.power-adapters.multiport",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "buyer-multiport-apple",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "buyer-category",
+      "paragraphCount": 7,
+      "paragraphMetadata": {
+        "buyer-multiport-acceptance": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-multiport-allocation": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-multiport-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-multiport-clarify": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-multiport-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-multiport-quote": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-multiport-terms": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "c42fb93d409bdd70c4965447a170bbb5df06a1516f97f4737435c8fce37cf217",
+      "sourceFile": "buyer/categories/multiport-power-adapters.md",
+      "sourceSha256": "fbdc268de4e0b50c3e6c6f12d8f89eaab04ac46ea352203a7a51a8bca8a4fb1f",
+      "title": "多口充电头采购知识（教学版）"
+    },
+    {
+      "categoryId": "electronics.mobile.charging-cables.usb-c",
+      "contentFile": "teaching-buyer-electronics.mobile.charging-cables.usb-c.md",
+      "documentId": "teaching-buyer-electronics.mobile.charging-cables.usb-c",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "buyer-usbc-usbif",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "buyer-category",
+      "paragraphCount": 7,
+      "paragraphMetadata": {
+        "buyer-usbc-acceptance": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-usbc-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-usbc-clarify": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-usbc-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-usbc-quote": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-usbc-specs": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-usbc-terms": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "f12d63714575eb42cca4bb39a342784c1d81ce72a7f831d85ad6977cf749dd07",
+      "sourceFile": "buyer/categories/usb-c-cables.md",
+      "sourceSha256": "39ce4c262d28a0b00d750ba6ec2c3de94439e4555879f63dee1b3a9f430c2d98",
+      "title": "USB-C 数据线采购知识（教学版）"
+    },
+    {
+      "categoryId": "electronics.mobile.charging-cables.lightning",
+      "contentFile": "teaching-buyer-electronics.mobile.charging-cables.lightning.md",
+      "documentId": "teaching-buyer-electronics.mobile.charging-cables.lightning",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "buyer-lightning-mfi",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "buyer-category",
+      "paragraphCount": 7,
+      "paragraphMetadata": {
+        "buyer-lightning-acceptance": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-lightning-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-lightning-clarify": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-lightning-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-lightning-quote": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-lightning-specs": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-lightning-terms": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "f835b8ba23822de1e92299034d848c59592350acabadfee9d916012bf521c33a",
+      "sourceFile": "buyer/categories/lightning-cables.md",
+      "sourceSha256": "57c52e9059c74b080167e254894842f3f8376e305d53189b269c2d95e4cc55dd",
+      "title": "Lightning 数据线采购知识（教学版）"
+    },
+    {
+      "categoryId": "apparel.tops.knit-tshirts.cotton",
+      "contentFile": "teaching-buyer-apparel.tops.knit-tshirts.cotton.md",
+      "documentId": "teaching-buyer-apparel.tops.knit-tshirts.cotton",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "buyer-cotton-us",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "buyer-category",
+      "paragraphCount": 7,
+      "paragraphMetadata": {
+        "buyer-cotton-acceptance": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-cotton-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-cotton-clarify": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-cotton-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-cotton-quote": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-cotton-specs": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-cotton-terms": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "b79aae37746a0dded96470a242d43a810a41a2637dee11ce00a01cbe1d6742cb",
+      "sourceFile": "buyer/categories/cotton-tshirts.md",
+      "sourceSha256": "416d46aa38f17324b123fea98c767e2aaa3a0406a1cea52c83a2b924880103dc",
+      "title": "纯棉 T 恤采购知识（教学版）"
+    },
+    {
+      "categoryId": "apparel.tops.knit-tshirts.performance",
+      "contentFile": "teaching-buyer-apparel.tops.knit-tshirts.performance.md",
+      "documentId": "teaching-buyer-apparel.tops.knit-tshirts.performance",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "buyer-performance-us",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "buyer-category",
+      "paragraphCount": 7,
+      "paragraphMetadata": {
+        "buyer-performance-acceptance": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-performance-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-performance-clarify": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-performance-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-performance-quote": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-performance-specs": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-performance-terms": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "7180e3093d286f290c52a0b21012492b198f5eb48addfda4db1f33e32cb8c05b",
+      "sourceFile": "buyer/categories/performance-tshirts.md",
+      "sourceSha256": "e1bb03cc5810f042735389d1eaba34ea7cae05b2ae32d2421a47d29612ed6e2b",
+      "title": "运动速干 T 恤采购知识（教学版）"
+    },
+    {
+      "categoryId": "bags.backpacks.travel",
+      "contentFile": "teaching-buyer-bags.backpacks.travel.md",
+      "documentId": "teaching-buyer-bags.backpacks.travel",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "buyer-backpack-flight",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "buyer-category",
+      "paragraphCount": 7,
+      "paragraphMetadata": {
+        "buyer-backpack-acceptance": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-backpack-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-backpack-clarify": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-backpack-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-backpack-quote": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-backpack-specs": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-backpack-terms": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "d5f484e53806c8b05569fd47b4763775fbc8b5b2ffe7d2be9ab59678a10fd73c",
+      "sourceFile": "buyer/categories/travel-backpacks.md",
+      "sourceSha256": "87754c51e0c7a4e15712a3060689ff54774eff4c253748a88600094c2d0095b8",
+      "title": "旅行双肩包采购知识（教学版）"
+    },
+    {
+      "categoryId": "bags.luggage.carry-on",
+      "contentFile": "teaching-buyer-bags.luggage.carry-on.md",
+      "documentId": "teaching-buyer-bags.luggage.carry-on",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "buyer-carryon-flight",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "buyer-category",
+      "paragraphCount": 7,
+      "paragraphMetadata": {
+        "buyer-carryon-acceptance": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-carryon-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-carryon-clarify": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-carryon-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-carryon-quote": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-carryon-specs": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-carryon-terms": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "ee38bb6c3132ec9ed9169c438a31c347318caea2631d2b9848406318456b25b4",
+      "sourceFile": "buyer/categories/carry-on-luggage.md",
+      "sourceSha256": "4360ef201e7386aab1e49467ed65616022e0a132aaa8bd8da51ffda8563f4e32",
+      "title": "登机箱采购知识（教学版）"
+    },
+    {
+      "categoryId": "bags.organizers.packing-cubes",
+      "contentFile": "teaching-buyer-bags.organizers.packing-cubes.md",
+      "documentId": "teaching-buyer-bags.organizers.packing-cubes",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "buyer-packing-us",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "buyer-category",
+      "paragraphCount": 7,
+      "paragraphMetadata": {
+        "buyer-packing-acceptance": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-packing-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-packing-clarify": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-packing-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-packing-quote": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-packing-specs": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-packing-terms": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "afc8141727c0db614f56d42fe8d78ec89fc72898a84a686c26d624b9ba04b89c",
+      "sourceFile": "buyer/categories/packing-cubes.md",
+      "sourceSha256": "7076da2d92f23ea596599076b0b495587cba54e02bd3abe19e3bb2ba78554e81",
+      "title": "旅行收纳袋采购知识（教学版）"
+    },
+    {
+      "categoryId": "drinkware.insulated-bottles",
+      "contentFile": "teaching-buyer-drinkware.insulated-bottles.md",
+      "documentId": "teaching-buyer-drinkware.insulated-bottles",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "buyer-bottle-de",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "buyer-category",
+      "paragraphCount": 7,
+      "paragraphMetadata": {
+        "buyer-bottle-acceptance": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-bottle-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-bottle-clarify": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-bottle-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-bottle-quote": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-bottle-specs": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-bottle-terms": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "4212732053458756219f6c34fb973fd0e7d6a827fb545c47424630d03726a8f1",
+      "sourceFile": "buyer/categories/insulated-bottles.md",
+      "sourceSha256": "29857282cedbd796d4ac5c71d78312bbb71af3ee6252868d778aeff8a607fdd4",
+      "title": "保温杯采购知识（教学版）"
+    },
+    {
+      "categoryId": "home.lighting.desk-lamps",
+      "contentFile": "teaching-buyer-home.lighting.desk-lamps.md",
+      "documentId": "teaching-buyer-home.lighting.desk-lamps",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "buyer-desklamp-light",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "buyer-category",
+      "paragraphCount": 7,
+      "paragraphMetadata": {
+        "buyer-desklamp-acceptance": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-desklamp-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-desklamp-clarify": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-desklamp-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-desklamp-quote": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-desklamp-specs": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-desklamp-terms": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "391c9d7df878cfbbde819c04523fe4a4b5169e0b0eb559b958f080aa40e67c6d",
+      "sourceFile": "buyer/categories/desk-lamps.md",
+      "sourceSha256": "df781937f23056d814afeaaab09ddc4cbeb50ad1b9087ac9c572b0838e4493e1",
+      "title": "台灯采购知识（教学版）"
+    },
+    {
+      "categoryId": "home.textiles.towels",
+      "contentFile": "teaching-buyer-home.textiles.towels.md",
+      "documentId": "teaching-buyer-home.textiles.towels",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "buyer-towel-us",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "buyer-category",
+      "paragraphCount": 7,
+      "paragraphMetadata": {
+        "buyer-towel-acceptance": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-towel-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-towel-clarify": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-towel-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-towel-quote": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-towel-specs": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-towel-terms": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "f5377c551907bd8d20a57b5d2a53459b05977056fa6ba26ea06448c32bbd7913",
+      "sourceFile": "buyer/categories/towels.md",
+      "sourceSha256": "0e9fe4825abc2d6802dade002bc9d0643371ec5906d7f6aa944bbe3f645bab8e",
+      "title": "毛巾采购知识（教学版）"
+    },
+    {
+      "categoryId": "accessories.mobile.phone-cases",
+      "contentFile": "teaching-buyer-accessories.mobile.phone-cases.md",
+      "documentId": "teaching-buyer-accessories.mobile.phone-cases",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "buyer-phonecase-mfi",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "buyer-category",
+      "paragraphCount": 7,
+      "paragraphMetadata": {
+        "buyer-phonecase-acceptance": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-phonecase-case": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-phonecase-clarify": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-phonecase-market": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-phonecase-quote": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-phonecase-specs": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "buyer-phonecase-terms": {
+          "caseType": null,
+          "kind": "ATTRIBUTE_DEFINITION",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "65d7bbf8cd2204d49d367fce2b24f7c27eea7535cfd7928ec0b0ae54a0b7cb47",
+      "sourceFile": "buyer/categories/phone-cases.md",
+      "sourceSha256": "1f8a75a245c8a79fe09c7e3c3ae7d31ae09b2e5acd1815fb70071dd04a702268",
+      "title": "手机壳采购知识（教学版）"
+    },
+    {
+      "categoryId": "electronics.mobile.power-adapters.usb-c-gan",
+      "contentFile": "teaching-seller-electronics.mobile.power-adapters.usb-c-gan.md",
+      "documentId": "teaching-seller-electronics.mobile.power-adapters.usb-c-gan",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "seller-usb-c-gan-amazon-us",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "seller-category",
+      "paragraphCount": 6,
+      "paragraphMetadata": {
+        "seller-usb-c-gan-1": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-usb-c-gan-2": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-usb-c-gan-3": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-usb-c-gan-4": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-usb-c-gan-5": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-usb-c-gan-6": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "30d51dbd03398ebf48dff9e50a5570513c751db270b440e64dc093368ea3f488",
+      "sourceFile": "seller/categories/usb-c-gan.md",
+      "sourceSha256": "c4e2efcaa8cb3ce9951183d934bbcbcb014a38d57e09953702ec8cdc0a94ca46",
+      "title": "单口氮化镓充电头经营知识（教学版）"
+    },
+    {
+      "categoryId": "electronics.mobile.power-adapters.multiport",
+      "contentFile": "teaching-seller-electronics.mobile.power-adapters.multiport.md",
+      "documentId": "teaching-seller-electronics.mobile.power-adapters.multiport",
+      "excludedParagraphs": [],
+      "knowledgeSpace": "seller-category",
+      "paragraphCount": 6,
+      "paragraphMetadata": {
+        "seller-multiport-1": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-multiport-2": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-multiport-3": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-multiport-4": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-multiport-5": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-multiport-6": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "aadd6b2af3b8b8b6b630637f778d0b8a66efa9a4851e892000c406181e400836",
+      "sourceFile": "seller/categories/multiport.md",
+      "sourceSha256": "9a90bdaf7fc52fd9d64d41de9176f87631e2582cd43c4695700762b918b1dd4e",
+      "title": "多口充电头经营知识（教学版）"
+    },
+    {
+      "categoryId": "electronics.mobile.charging-cables.usb-c",
+      "contentFile": "teaching-seller-electronics.mobile.charging-cables.usb-c.md",
+      "documentId": "teaching-seller-electronics.mobile.charging-cables.usb-c",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "seller-usb-c-logo",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "seller-category",
+      "paragraphCount": 6,
+      "paragraphMetadata": {
+        "seller-usb-c-1": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-usb-c-2": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-usb-c-3": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-usb-c-4": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-usb-c-5": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-usb-c-6": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "c8d6f6e4ef0e9f987bed06e1c5ed5efd2d258cac324cd92c66618e8a270fd859",
+      "sourceFile": "seller/categories/usb-c.md",
+      "sourceSha256": "34996494c98c6674cc4bc1ff30bed6ca2d7efeb16b7fb790fd20a270fac481a0",
+      "title": "USB-C 数据线经营知识（教学版）"
+    },
+    {
+      "categoryId": "electronics.mobile.charging-cables.lightning",
+      "contentFile": "teaching-seller-electronics.mobile.charging-cables.lightning.md",
+      "documentId": "teaching-seller-electronics.mobile.charging-cables.lightning",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "seller-lightning-certification",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "seller-category",
+      "paragraphCount": 6,
+      "paragraphMetadata": {
+        "seller-lightning-1": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-lightning-2": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-lightning-3": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-lightning-4": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-lightning-5": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-lightning-6": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "f8e98e5b82c2daf9373680e3f20e333cbd3812190034651f0f2879d92a5b149c",
+      "sourceFile": "seller/categories/lightning.md",
+      "sourceSha256": "ee40fdb929e07ec9be4f7d7557b0ccd7636eec7446d9194c9d41e5cbe077775c",
+      "title": "Lightning 数据线经营知识（教学版）"
+    },
+    {
+      "categoryId": "apparel.tops.knit-tshirts.cotton",
+      "contentFile": "teaching-seller-apparel.tops.knit-tshirts.cotton.md",
+      "documentId": "teaching-seller-apparel.tops.knit-tshirts.cotton",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "seller-cotton-us-label",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "seller-category",
+      "paragraphCount": 6,
+      "paragraphMetadata": {
+        "seller-cotton-1": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-cotton-2": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-cotton-3": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-cotton-4": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-cotton-5": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-cotton-6": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "318e1bc147df72b4943c5d3e02d2d497a67c13a049769776a17df36b6e75e92d",
+      "sourceFile": "seller/categories/cotton.md",
+      "sourceSha256": "b32a084222dca65ebfc6e62ce37981b0e7a908752b45b14a6f7a1c69222c0f22",
+      "title": "纯棉 T 恤经营知识（教学版）"
+    },
+    {
+      "categoryId": "apparel.tops.knit-tshirts.performance",
+      "contentFile": "teaching-seller-apparel.tops.knit-tshirts.performance.md",
+      "documentId": "teaching-seller-apparel.tops.knit-tshirts.performance",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "seller-performance-us-label",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "seller-category",
+      "paragraphCount": 6,
+      "paragraphMetadata": {
+        "seller-performance-1": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-performance-2": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-performance-3": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-performance-4": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-performance-5": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-performance-6": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "3577d08487b322f2a742ba573c8bca1d70b152beb616ad0cdc030811f203c552",
+      "sourceFile": "seller/categories/performance.md",
+      "sourceSha256": "3235e499da032db656e1e33419f1a9ab6792f251648b9180f4c7543eb3a19aec",
+      "title": "运动速干 T 恤经营知识（教学版）"
+    },
+    {
+      "categoryId": "bags.backpacks.travel",
+      "contentFile": "teaching-seller-bags.backpacks.travel.md",
+      "documentId": "teaching-seller-bags.backpacks.travel",
+      "excludedParagraphs": [],
+      "knowledgeSpace": "seller-category",
+      "paragraphCount": 6,
+      "paragraphMetadata": {
+        "seller-travel-backpacks-1": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-travel-backpacks-2": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-travel-backpacks-3": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-travel-backpacks-4": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-travel-backpacks-5": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-travel-backpacks-6": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "fdc4004b81d4dedf45ee9935f9749cacad9f3eb9456df9d46a685a07c93a8822",
+      "sourceFile": "seller/categories/travel-backpacks.md",
+      "sourceSha256": "ae8a6cb05125ddc9f7a61c556dcdc05507d2f549685ce297e42e81b66155189f",
+      "title": "旅行双肩包经营知识（教学版）"
+    },
+    {
+      "categoryId": "bags.luggage.carry-on",
+      "contentFile": "teaching-seller-bags.luggage.carry-on.md",
+      "documentId": "teaching-seller-bags.luggage.carry-on",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "seller-carry-on-airline",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "seller-category",
+      "paragraphCount": 6,
+      "paragraphMetadata": {
+        "seller-carry-on-1": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-carry-on-2": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-carry-on-3": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-carry-on-4": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-carry-on-5": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-carry-on-6": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "4d48b1fcad2e3efb3a3530d76d86ff8511a070fc5a29b1810708cdc917a09ee1",
+      "sourceFile": "seller/categories/carry-on.md",
+      "sourceSha256": "2b2ed3545c00ba6f6d56b6bc959fe755635937eaa773ebe4e6c78c8ba2d6f4dc",
+      "title": "登机箱经营知识（教学版）"
+    },
+    {
+      "categoryId": "bags.organizers.packing-cubes",
+      "contentFile": "teaching-seller-bags.organizers.packing-cubes.md",
+      "documentId": "teaching-seller-bags.organizers.packing-cubes",
+      "excludedParagraphs": [],
+      "knowledgeSpace": "seller-category",
+      "paragraphCount": 6,
+      "paragraphMetadata": {
+        "seller-packing-cubes-1": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-packing-cubes-2": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-packing-cubes-3": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-packing-cubes-4": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-packing-cubes-5": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-packing-cubes-6": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "a5d7448de5d12f49f032a4f38276a9cb97a22048357c760d971d71033ed815bd",
+      "sourceFile": "seller/categories/packing-cubes.md",
+      "sourceSha256": "92070b561d69e2e13b0573dabf9cd86c9018a6fd42e9521784eed17d6dedb3fa",
+      "title": "旅行收纳袋经营知识（教学版）"
+    },
+    {
+      "categoryId": "drinkware.insulated-bottles",
+      "contentFile": "teaching-seller-drinkware.insulated-bottles.md",
+      "documentId": "teaching-seller-drinkware.insulated-bottles",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "seller-insulated-bottles-us-contact",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        },
+        {
+          "paragraphId": "seller-insulated-bottles-de-contact",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "seller-category",
+      "paragraphCount": 6,
+      "paragraphMetadata": {
+        "seller-insulated-bottles-1": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-insulated-bottles-2": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-insulated-bottles-3": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-insulated-bottles-4": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-insulated-bottles-5": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-insulated-bottles-6": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "dcca97e1e367c1f0879e81466757dc5914206259f3c3cd3dcb68fd7dfb19cfbe",
+      "sourceFile": "seller/categories/insulated-bottles.md",
+      "sourceSha256": "b47faee3e8a7b91f2db35e53545e1e29c5f73128c364d29130fedaf9eb6f57f4",
+      "title": "保温杯经营知识（教学版）"
+    },
+    {
+      "categoryId": "home.lighting.desk-lamps",
+      "contentFile": "teaching-seller-home.lighting.desk-lamps.md",
+      "documentId": "teaching-seller-home.lighting.desk-lamps",
+      "excludedParagraphs": [
+        {
+          "paragraphId": "seller-desk-lamps-de-electrical",
+          "reasons": [
+            "unverified_external_source"
+          ]
+        }
+      ],
+      "knowledgeSpace": "seller-category",
+      "paragraphCount": 6,
+      "paragraphMetadata": {
+        "seller-desk-lamps-1": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-desk-lamps-2": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-desk-lamps-3": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-desk-lamps-4": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-desk-lamps-5": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-desk-lamps-6": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "eb324c51222277bc4da1d01a3d14f9034c9acd74fdf7887372b4636ed57383f5",
+      "sourceFile": "seller/categories/desk-lamps.md",
+      "sourceSha256": "d74cf228a3a1d7447248c6f43f68d4462c6fe1679ab0351c35f06c1c97e48590",
+      "title": "台灯经营知识（教学版）"
+    },
+    {
+      "categoryId": "home.textiles.towels",
+      "contentFile": "teaching-seller-home.textiles.towels.md",
+      "documentId": "teaching-seller-home.textiles.towels",
+      "excludedParagraphs": [],
+      "knowledgeSpace": "seller-category",
+      "paragraphCount": 6,
+      "paragraphMetadata": {
+        "seller-towels-1": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-towels-2": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-towels-3": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-towels-4": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-towels-5": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-towels-6": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "f1483f2d511c952738778d412b74205cb849ea95c776c771cccbc17272fcacda",
+      "sourceFile": "seller/categories/towels.md",
+      "sourceSha256": "22799b5a65d5f1bbedc0b96fc6b694904794d8b69d91169c599fc838d60c4fa9",
+      "title": "毛巾经营知识（教学版）"
+    },
+    {
+      "categoryId": "accessories.mobile.phone-cases",
+      "contentFile": "teaching-seller-accessories.mobile.phone-cases.md",
+      "documentId": "teaching-seller-accessories.mobile.phone-cases",
+      "excludedParagraphs": [],
+      "knowledgeSpace": "seller-category",
+      "paragraphCount": 6,
+      "paragraphMetadata": {
+        "seller-phone-cases-1": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-phone-cases-2": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-phone-cases-3": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-phone-cases-4": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-phone-cases-5": {
+          "caseType": null,
+          "kind": "PROCEDURE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        },
+        "seller-phone-cases-6": {
+          "caseType": "teaching",
+          "kind": "CASE",
+          "relations": [],
+          "scope": {
+            "bindings": [
+              {
+                "countryCode": {
+                  "mode": "ANY"
+                },
+                "platformCode": {
+                  "mode": "ANY"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "scope": {
+        "bindings": [
+          {
+            "countryCode": {
+              "mode": "ANY"
+            },
+            "platformCode": {
+              "mode": "ANY"
+            }
+          }
+        ]
+      },
+      "sha256": "341f39d74d973a0f13631ee2dfff4ad180357f12fb3ad616a4fdcc37993a3265",
+      "sourceFile": "seller/categories/phone-cases.md",
+      "sourceSha256": "4bf2837cf790607b7b5bda7150a4b8f867859ebea036078babca26810a5ccb75",
+      "title": "手机壳经营知识（教学版）"
+    }
+  ],
+  "paragraphCount": 215,
+  "schema": "globex.teaching-knowledge/1",
+  "sourceManifests": [
+    {
+      "path": "pilot-manifest.json",
+      "sha256": "4a88c3bc71540792599a34b31b832d8324dba8e8aa6fb288a7c11e21b9f6ab6a"
+    },
+    {
+      "path": "expansion-buyer-manifest.json",
+      "sha256": "78b83c81e1ce434a777de4fbb8c8bfbafb10ba02287015514f301460c71ce439"
+    },
+    {
+      "path": "expansion-seller-manifest.json",
+      "sha256": "dc45be17d677d4c7273565b7dc415283b1fd5a38ed0381c896f61de55862cac8"
+    }
+  ],
+  "sourceRoot": "公共工程/knowledge-service/content",
+  "taxonomyVersion": "commerce-category-v2",
+  "transformation": {
+    "name": "teaching-methods-v1",
+    "rules": [
+      "从原草稿保留采购方法、术语和明确的教学案例；原件保持不变。",
+      "排除带外部来源的段落、官方规则、行情快照和真实案例，不将待核验来源转换为权威证据。",
+      "每个保留段落标明教学练习，来源记录仅代表教材血缘与文件完整性，不代表领域专家或法规审核。",
+      "保留品类、空间、段落锚点和适用范围；被排除段落的关系不导入。",
+      "发布只发生在新建隔离教学库，审校角色明确为程序校验器。"
+    ]
+  },
+  "usage": "isolated-local-teaching-only",
+  "version": "2026-12-09.1"
+}
