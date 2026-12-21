@@ -119,7 +119,13 @@ class ExtensionService:
             raise ValueError("请选择连接器组件")
         async def recheck():
             await asyncio.to_thread(self.component,buyer,identity,revision,key,active=active)
-        return await self.connectors.invoke(buyer,identity,key,content_hash(manifest.model_dump(mode="json")),manifest,name,arguments,recheck=recheck)
+        return await self.connectors.invoke(buyer,identity,key,content_hash(manifest.model_dump(mode="json")),manifest,name,arguments,recheck=recheck,active=active)
+
+    def connector_calls(self, buyer, identity, revision, key):
+        _, component, manifest = self.component(buyer, identity, revision, key)
+        if manifest.kind != "connector":
+            raise ValueError("请选择连接器组件")
+        return {"calls": self.connectors.bindings.recent(buyer, identity, component)}
 
     async def start(self):
         await asyncio.to_thread(self.ensure_worker)

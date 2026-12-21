@@ -39,7 +39,11 @@ async def stdio_connection(store,manifest,binding):
     if binding.get('token'):
         raise ValueError('不向上传的 stdio 程序注入永久令牌，请使用受限 HTTP 连接器')
     item = await asyncio.to_thread(store.get,binding['buyer'],binding['parent'])
-    _,files = await asyncio.to_thread(store.execution_package,binding['buyer'],binding['parent'],expected_revision=item['revision'])
+    if binding.get("active"):
+        files = await asyncio.to_thread(store.active_connector_files, binding["buyer"], binding["parent"],
+                                        item["revision"], binding["component"], binding["hash"])
+    else:
+        _,files = await asyncio.to_thread(store.execution_package,binding['buyer'],binding['parent'],expected_revision=item['revision'])
     if manifest.entrypoint not in files:
         raise ValueError('MCP 入口不在当前不可变包中')
     run = await asyncio.to_thread(store.start_script_run,binding['buyer'],binding['parent'],item['revision'])

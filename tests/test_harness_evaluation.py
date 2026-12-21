@@ -255,7 +255,21 @@ def test_cross_version_comparison_rejects_missing_or_external_traces(tmp_path, r
     for name in ('a', 'b'):
         path = tmp_path/name
         (path/'traces').mkdir(parents=True)
-        (path/'traces/escape.jsonl').symlink_to(outside)
+        if reference == 'traces/escape.jsonl':
+            try:
+                (path/'traces/escape.jsonl').symlink_to(outside)
+            except OSError as exc:
+                if getattr(exc, 'winerror', None) != 1314:
+                    raise
+                # 普通 Windows 账号也能用真实目录联接验证 resolve 后的越界。
+                import _winapi
+                target = tmp_path / ('external-' + name)
+                target.mkdir()
+                (target / 'escape.jsonl').write_bytes(outside.read_bytes())
+                (path / 'traces').rmdir()
+                _winapi.CreateJunction(str(target), str(path / 'traces'))
+                assert (path / reference).resolve().samefile(target / 'escape.jsonl')
+                assert not (path / reference).resolve().is_relative_to(path.resolve())
         (path/'manifest.json').write_text(json.dumps(manifest()))
         samples = rows()
         samples[0]['evidence_trace'] = reference

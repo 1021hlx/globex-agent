@@ -4,6 +4,22 @@ import {createRoot} from 'react-dom/client';
 import {it,expect,vi} from 'vitest';
 import ExtensionConnectorPanel from '../src/components/ExtensionConnectorPanel';
 
+it('平台撤回后从试用列表移除工具，按组件展示最近调用', async () => {
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  const request = vi.fn(async (path: string) => path.endsWith('/calls')
+    ? { calls: [{ tool: 'shipping_quote', origin: 'agent', status: 'denied', elapsed_ms: 42, created_at: '2026-12-01T00:00:00Z' }] }
+    : { tools: [{ name: 'shipping_quote', inputSchema: {} }], approved: ['shipping_quote'], permitted_tools: [] });
+  try {
+    await act(async () => root.render(<ExtensionConnectorPanel request={request} id="ext" revision={2} component="part" />));
+    expect(host.querySelector('select')).toBeNull();
+    expect(host.textContent).toContain('授权失效');
+    expect(host.textContent).toContain('42 ms');
+    expect(request).toHaveBeenCalledWith('/extensions/ext/connector/calls', 'POST', { expected_revision: 2, component: 'part' });
+  } finally { await act(async () => root.unmount()); }
+});
+
 it('授权之后仍保留目录并能打开试用；缺失可选策略元数据时不崩溃',async()=>{
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
   const host=document.createElement('div');document.body.append(host);const root=createRoot(host);

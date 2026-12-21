@@ -22,6 +22,9 @@
 .extension-script-result small { display: block; margin-top: 4px; color: #7e7899; }
 .extension-script-result pre { max-height: 190px; overflow: auto; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .extension-connection,.extension-versions{border-top:1px solid var(--ext-line);padding-top:8px;margin-top:8px;font-size:12px}
+.extension-call-list { padding-left: 20px; max-height: 260px; overflow: auto; overflow-wrap: anywhere; }
+.extension-call-list li { padding: 6px 0; border-bottom: 1px solid var(--ext-line); }
+.extension-call-list small { display: block; margin-top: 3px; }
 .extension-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.extension-inline input{min-width:150px;flex:1}
 .extension-tool-catalog{max-height:160px;overflow:auto;margin:6px 0}.extension-tool-catalog label{display:flex;flex-direction:row;gap:8px;padding:8px 0;border-bottom:1px solid #e7e5f3}.extension-tool-catalog input{width:auto!important}.extension-tool-catalog span{display:grid;gap:3px}.extension-tool-catalog small{color:#8087a6;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .extension-connection pre{white-space:pre-wrap;overflow:auto;max-height:240px;font-size:11px}.extension-connection label{font-size:12px;margin:8px 0}.extension-connection summary{padding:8px 0;cursor:pointer}.extension-connection textarea,.extension-connection select{width:100%;font-size:12px}

@@ -10,6 +10,7 @@
 | Python Skill | 将 [budget-calculator](budget-calculator/) 的内容打包，根目录包含清单 | 在独立容器计算报价，查看结果和执行记录 |
 | 公开 MCP | 添加连接器，地址填写 `https://mcp.deepwiki.com/mcp` | 检查连接 → 选择并授权 `read_wiki_structure` → 试用参数 `{"repoName":"openai/codex"}` |
 | stdio MCP | 将 [offline-mcp](offline-mcp/) 的内容打包 | 容器内启动真实 MCP 程序，枚举并调用 `unit_price`，结束销毁容器 |
+| 跨境报价 MCP | [生成离线包与复现购物验收](跨境报价MCP.md) | 用教学汇率、运费和税费核对三款耳机的到手价，支持独立 SDK 验收 |
 | 插件 | 添加插件，组合已经保存的组件，或上传完整 ZIP | 统一版本管理；组件可独立停用或复制成新草稿 |
 
 页面外部执行要求 HMAC 签名身份；本机演示必须由管理员显式开启 `local_demo`，且请求来自回环地址。第一次测试可以使用 DeepWiki，不需要任何账号密钥。其他服务必须先加入管理员维护的精确地址/工具策略，用户的只读勾选不能替代平台授权。

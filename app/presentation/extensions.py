@@ -152,6 +152,11 @@ def register_extension_routes(api, get_service):
             return await asyncio.to_thread(service.approve_connector,buyer,identity,body.expected_revision,body.component,body.binding_revision,body.catalog_hash,body.tools)
         return await external(request,buyer_id,operation)
 
+    @api.post("/commerce/extensions/{identity}/connector/calls")
+    async def connector_calls(identity: str, body: ConnectorAction, request: Request, buyer_id: str=Query(min_length=1)):
+        return await external(request, buyer_id, lambda s, b: asyncio.to_thread(
+            s.connector_calls, b, identity, body.expected_revision, body.component))
+
     @api.post("/commerce/extensions/{identity}/connector/try")
     async def try_connector(identity: str,body: ConnectorInvoke,request: Request,buyer_id: str=Query(min_length=1)):
         return await external(request,buyer_id,lambda s,b:s.invoke_connector(b,identity,body.expected_revision,body.component,body.tool,body.arguments))

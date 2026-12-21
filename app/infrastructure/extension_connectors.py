@@ -14,6 +14,7 @@ import httpx
 from agentscope.mcp import MCPClient, HttpMCPConfig
 from mcp.client.streamable_http import streamable_http_client
 from jsonschema import Draft202012Validator
+from jsonschema.exceptions import ValidationError
 
 from app.domain.extensions import content_hash
 from app.infrastructure.extension_network import PublicHTTPTransport, validate_endpoint
@@ -82,6 +83,35 @@ class RestrictedMCPClient(MCPClient):
 class ConnectorStore:
     def __init__(self, store):
         self.store = store
+
+    @staticmethod
+    def call_schema(db):
+        db.execute("""CREATE TABLE IF NOT EXISTS extension_connector_calls (
+            id INTEGER PRIMARY KEY, buyer TEXT NOT NULL, parent TEXT NOT NULL,
+            component TEXT NOT NULL, tool TEXT NOT NULL, origin TEXT NOT NULL,
+            status TEXT NOT NULL, elapsed_ms INTEGER NOT NULL, created_at TEXT NOT NULL)""")
+        db.execute("""CREATE INDEX IF NOT EXISTS connector_calls_owner
+            ON extension_connector_calls(buyer,parent,component,id)""")
+
+    def record(self, buyer, parent, component, tool, origin, status, elapsed_ms):
+        # 只记录冻结目录中的工具名，不保存用户猜测的名称、参数、异常或响应。
+        with self.store.transaction() as db:
+            self.call_schema(db)
+            scope = (buyer, parent, component)
+            db.execute("""INSERT INTO extension_connector_calls
+                (buyer,parent,component,tool,origin,status,elapsed_ms,created_at)
+                VALUES(?,?,?,?,?,?,?,?)""", (*scope, tool, origin, status, elapsed_ms, self.store.now()))
+            db.execute("""DELETE FROM extension_connector_calls WHERE id IN (
+                SELECT id FROM extension_connector_calls WHERE buyer=? AND parent=? AND component=?
+                ORDER BY id DESC LIMIT -1 OFFSET 100)""", scope)
+
+    def recent(self, buyer, parent, component):
+        with self.store.transaction() as db:
+            self.store._get(db, buyer, parent)
+            self.call_schema(db)
+            return [dict(row) for row in db.execute("""SELECT tool,origin,status,elapsed_ms,created_at
+                FROM extension_connector_calls WHERE buyer=? AND parent=? AND component=?
+                ORDER BY id DESC LIMIT 20""", (buyer, parent, component))]
 
     def _cipher(self):
         path = self.store.path.parent / "connector-master.key"
@@ -191,26 +221,59 @@ class ConnectorGateway:
         result["permitted_tools"] = sorted(self.allowed_tools(manifest))
         return result
 
-    async def invoke(self,buyer,parent,component,digest,manifest,name,arguments,*,recheck):
-        if len(json.dumps(arguments,ensure_ascii=False).encode()) > 16384:
-            raise ValueError("工具参数不能超过 16 KiB")
-        binding = await asyncio.to_thread(self.bindings.get,buyer,parent,component,digest,secret=True)
-        if name not in binding["approved"] or name not in self.allowed_tools(manifest):
-            raise ValueError("工具尚未获得当前账号与平台只读授权")
-        tool = next((t for t in binding["tools"] if t["name"] == name),None)
-        if not tool:
-            raise ValueError("工具不在冻结目录中")
-        Draft202012Validator(tool["inputSchema"]).validate(arguments)
-        async with self.connection(manifest,binding) as client:
-            current = await client.catalog()
-            if content_hash(current) != binding["catalog_hash"]:
-                raise ValueError("MCP 工具目录已变化，请重新检查并授权")
-            await recheck()
-            result = await client._session.call_tool(name,arguments=arguments)
-            await recheck()
-        latest = await asyncio.to_thread(self.bindings.get,buyer,parent,component,digest)
-        if latest["revision"] != binding["revision"]:
-            raise ValueError("连接器授权已变化，本次结果不再交付")
+    async def invoke(self,buyer,parent,component,digest,manifest,name,arguments,*,recheck,active=False):
+        started = time.monotonic()
+        scope = (buyer, parent, component, digest)
+        logged_name, status = "", "denied"
+        try:
+            binding = await asyncio.to_thread(self.bindings.get, *scope, secret=True)
+            if name not in binding["approved"] or name not in self.allowed_tools(manifest):
+                raise ValueError("工具尚未获得当前账号与平台只读授权")
+            tool = next((t for t in binding["tools"] if t["name"] == name), None)
+            if not tool:
+                raise ValueError("工具不在冻结目录中")
+            logged_name, status = tool["name"], "invalid"
+            if len(json.dumps(arguments, ensure_ascii=False).encode()) > 16384:
+                raise ValueError("工具参数不能超过 16 KiB")
+            try:
+                Draft202012Validator(tool["inputSchema"]).validate(arguments)
+            except ValidationError:
+                raise ValueError("工具参数不符合冻结 Schema") from None
+
+            async def confirm():
+                nonlocal status
+                status = "denied"
+                await recheck()
+                latest = await asyncio.to_thread(self.bindings.get, *scope)
+                if latest["revision"] != binding["revision"] or name not in self.allowed_tools(manifest):
+                    raise ValueError("连接器授权已变化，本次结果不再交付")
+                status = "failed"
+
+            status = "failed"
+            binding["active"] = active
+            async with self.connection(manifest,binding) as client:
+                current = await client.catalog()
+                if content_hash(current) != binding["catalog_hash"]:
+                    status = "drift"
+                    raise ValueError("MCP 工具目录已变化，请重新检查并授权")
+                await confirm()
+                result = await client._session.call_tool(name, arguments=arguments)
+            await confirm()
+            response = self._response(result, binding, name)
+            status = "tool_error" if response["is_error"] else "success"
+            return response
+        except TimeoutError:
+            status = "timeout"
+            raise
+        except asyncio.CancelledError:
+            status = "cancelled"
+            raise
+        finally:
+            await asyncio.to_thread(self.bindings.record, buyer, parent, component, logged_name,
+                                    "agent" if active else "trial", status, round((time.monotonic()-started)*1000))
+
+    @staticmethod
+    def _response(result, binding, name):
         # 只返回有界文本；不自动下载外链、资源或图片，不接受可执行 HTML。
         blocks = [b.text for b in result.content if getattr(b,"type",None)=="text"]
         text = "\n".join(blocks)

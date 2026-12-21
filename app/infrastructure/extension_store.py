@@ -312,6 +312,25 @@ class ExtensionStore:
             return {"audit":[dict(r) for r in db.execute("SELECT revision,action,created_at FROM extension_audit WHERE buyer=? AND id=? ORDER BY rowid DESC LIMIT 50",(buyer,identity))],
                 "runs":[dict(r) | {"result":json.loads(r["result"])} for r in db.execute("SELECT id,status,result FROM extension_script_runs WHERE buyer=? AND extension=? ORDER BY rowid DESC LIMIT 20",(buyer,identity))]}
 
+    def active_connector_files(self, buyer, identity, revision, component, digest):
+        """只取启用版本，避免同名同清单的新草稿替换执行文件。"""
+        from app.infrastructure.extension_import import inspect_extension_zip
+        with self.transaction() as db:
+            row = self._get(db, buyer, identity)
+            self._cas(row, revision)
+            version = db.execute("""SELECT payload,package,hash FROM extension_versions
+                WHERE buyer=? AND id=? AND version=?""", (buyer, identity, row["active_version"])).fetchone()
+            if not version or not version["package"] or "sandbox:execute" not in json.loads(row["grants"]):
+                raise ValueError("连接器沙箱授权已失效")
+            doc = json.loads(version["payload"])
+            if self.version_hash(doc, version["package"]) != version["hash"] or not any(
+                c["kind"] == "connector" and content_hash(c) == digest and
+                content_hash({"kind": c["kind"], "name": c["name"]})[:12] == component
+                for c in doc.get("components") or [doc]
+            ):
+                raise ValueError("启用的连接器与执行包不一致")
+            return inspect_extension_zip(version["package"])[1]
+
     def execution_package(self, buyer, identity, *, expected_revision, active=False, expected_image=None):
         """只有可信服务调用；返回不可变版本及内存包，绝不返回宿主文件路径。"""
         with self.transaction() as db:
