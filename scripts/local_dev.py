@@ -6,14 +6,16 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
 import signal
 import socket
+import sqlite3
 import subprocess
 import sys
 import time
 from uuid import uuid4
 from urllib.error import URLError
-from urllib.request import ProxyHandler, build_opener
+from urllib.request import ProxyHandler, Request, build_opener
 
 PROJECT = Path(__file__).resolve().parents[1]
 TEACHING_MODEL_TEMPLATE = """# 仅供教学环境使用。配置你明确选择的聊天和 embedding 网关。
@@ -133,8 +135,14 @@ def service_specs(env: dict[str, str], *, external: bool, port: int,
 def healthy(port: int, path: str) -> bool:
     try:
         # 本机健康检查不经过环境代理。
-        with build_opener(ProxyHandler({})).open(f'http://127.0.0.1:{port}{path}', timeout=2) as reply:
-            return reply.status == 200 and json.load(reply).get('status') == 'ok'
+        request = Request(f'http://127.0.0.1:{port}{path}')
+        if path == '/__evaluations':
+            request.add_header('X-Globex-Eval', 'read')
+        with build_opener(ProxyHandler({})).open(request, timeout=2) as reply:
+            body = json.load(reply)
+            if path == '/__evaluations':
+                return reply.status == 200 and isinstance(body, list)
+            return reply.status == 200 and isinstance(body, dict) and body.get('status') == 'ok'
     except (OSError, ValueError, URLError):
         return False
 
@@ -150,6 +158,10 @@ def check_ports(specs) -> None:
 
 def child_environment(env: dict[str, str], service: str) -> dict[str, str]:
     """服务只收到所属角色的网关令牌；买家进程不持有商家或知识管理员身份。"""
+    if service == 'frontend':
+        allowed_keys = {'PATH', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'TEMP', 'TMP', 'TMPDIR',
+                        'LOCALAPPDATA', 'APPDATA', 'USERPROFILE', 'HOME', 'LANG', 'API_PROXY_TARGET'}
+        return {k: v for k, v in env.items() if k.upper() in allowed_keys}
     from scripts.bootstrap_local import TOKEN_NAMES
     allowed = {
         'commerce': {'COMMERCE_BUYER_TOKEN', 'COMMERCE_MERCHANT_TOKEN'},
@@ -196,7 +208,8 @@ def run_services(project: Path, env: dict[str, str], specs, log_dir: Path, timeo
             log = logfile.open('ab')
             logs.append(log)
             options = {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == 'nt' else {'start_new_session': True}
-            child = subprocess.Popen(command, cwd=project, env=child_environment(env, name), stdout=log, stderr=subprocess.STDOUT, **options)
+            cwd = project / 'frontend' if name == 'frontend' else project
+            child = subprocess.Popen(command, cwd=cwd, env=child_environment(env, name), stdout=log, stderr=subprocess.STDOUT, **options)
             children.append(child)
             deadline = time.monotonic() + timeout
             while child.poll() is None and not healthy(port, path):
@@ -206,12 +219,13 @@ def run_services(project: Path, env: dict[str, str], specs, log_dir: Path, timeo
             if child.poll() is not None:
                 raise RuntimeError(f'{name} 启动失败，请检查 {logfile}')
             print(f'{name} 已就绪：http://127.0.0.1:{port}', flush=True)
-        print('后端已启动。此终端需保持运行；Ctrl+C 停止本次启动的服务。', flush=True)
-        api_port = next(port for name, port, *_ in specs if name == 'globex')
-        frontend = 'dev' if api_port == 8200 else 'dev:demo'
-        if api_port not in (8000, 8200):
-            print(f'前端请先设置 API_PROXY_TARGET=http://127.0.0.1:{api_port}', flush=True)
-        print(f'前端另开终端：npm --prefix frontend run {frontend}', flush=True)
+        print('此终端需保持运行；Ctrl+C 停止本次启动的服务。', flush=True)
+        if not any(name == 'frontend' for name, *_ in specs):
+            api_port = next(port for name, port, *_ in specs if name == 'globex')
+            frontend = 'dev' if api_port == 8200 else 'dev:demo'
+            if api_port not in (8000, 8200):
+                print(f'前端请先设置 API_PROXY_TARGET=http://127.0.0.1:{api_port}', flush=True)
+            print(f'前端另开终端：npm --prefix frontend run {frontend}', flush=True)
         while all(child.poll() is None for child in children):
             time.sleep(.5)
         raise RuntimeError(f'子服务意外退出，请检查 {log_dir}')
@@ -229,7 +243,7 @@ def run_services(project: Path, env: dict[str, str], specs, log_dir: Path, timeo
 
 def main(argv: list[str] | None = None, *, project: Path = PROJECT) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('init', 'check', 'prepare', 'start', 'status', 'stop'))
+    parser.add_argument('action', choices=('init', 'check', 'prepare', 'start', 'status', 'stop', 'rebind'))
     from scripts.bootstrap_local import add_runtime_modes
     add_runtime_modes(parser, allow_external=True)
     parser.add_argument('--runtime-dir', type=Path, help='独立运行目录，教学默认 runtime/teaching，演示默认 runtime/local')
@@ -237,6 +251,7 @@ def main(argv: list[str] | None = None, *, project: Path = PROJECT) -> int:
     parser.add_argument('--commerce-port', type=int, help='Commerce 端口，教学默认 8203，演示默认 8003')
     parser.add_argument('--knowledge-port', type=int, help='Knowledge 端口，教学默认 8204，演示默认 8004')
     parser.add_argument('--startup-timeout', type=float, default=180)
+    parser.add_argument('--with-frontend', action='store_true', help='教学模式同时检查或启动前端及评测中心（5283）')
     args = parser.parse_args(argv)
     teaching = args.mode == 'teaching'
     external = args.mode == 'external'
@@ -247,6 +262,10 @@ def main(argv: list[str] | None = None, *, project: Path = PROJECT) -> int:
         'runtime/teaching' if teaching else 'runtime/external' if external else 'runtime/local'
     )).expanduser().absolute()
     try:
+        if args.action == 'rebind' and not teaching:
+            raise RuntimeError('rebind 仅适用于本地教学模式')
+        if args.with_frontend and (not teaching or args.action not in ('check', 'start', 'status')):
+            raise RuntimeError('--with-frontend 仅支持教学模式 check、start 和 status')
         if args.action == 'prepare' and not teaching:
             raise RuntimeError('prepare 仅适用于完整教学模式，请加 --teaching。')
         if args.action == 'stop':
@@ -269,6 +288,13 @@ def main(argv: list[str] | None = None, *, project: Path = PROJECT) -> int:
             return 0
         specs = service_specs({}, external=external, port=port,
                               commerce_port=commerce_port, knowledge_port=knowledge_port)
+        if args.with_frontend:
+            vite = project / 'frontend/node_modules/vite/bin/vite.js'
+            node = shutil.which('node')
+            if args.action != 'status' and (not node or not vite.is_file()):
+                raise RuntimeError('缺少 Node 或 Vite，请检查 Node 并执行 npm --prefix frontend ci')
+            # 直接托管 Vite 子进程，退出时不遗留 npm 启动的孙进程。
+            specs.append(('frontend', 5283, '/__evaluations', [node or 'node', str(vite), '--strictPort']))
         if args.action == 'status':
             states = [(name, healthy(port, path)) for name, port, path, _ in specs]
             for name, ready in states:
@@ -280,6 +306,8 @@ def main(argv: list[str] | None = None, *, project: Path = PROJECT) -> int:
             print(f'教学数据完整：{manifest["catalog_count"]} 件商品，{manifest["sku_count"]} 个 SKU，'
                   f'{manifest["knowledge"]["document_count"]} 篇知识。', flush=True)
         env = environment(project, external=external, runtime_dir=runtime, teaching=teaching)
+        if args.with_frontend:
+            env['API_PROXY_TARGET'] = f'http://127.0.0.1:{port}'
         if teaching and env.get('KNOWLEDGE_MODEL_URL', '').strip():
             raise RuntimeError('教学知识使用 lexical_only 发布；切换知识模型需要重建索引。')
         if not external:
@@ -288,6 +316,18 @@ def main(argv: list[str] | None = None, *, project: Path = PROJECT) -> int:
         problems = preflight(project, env, external=external)
         if problems:
             raise RuntimeError('\n'.join(problems))
+        if teaching and args.action in ('check', 'start', 'rebind'):
+            from scripts.teaching_prompt import teaching_pin
+            if args.action == 'rebind':
+                check_ports(specs)
+            pin = teaching_pin(project, runtime, env, apply=args.action == 'rebind')
+            if pin:
+                env['PROMPT_PIN_VERSION'] = pin
+                print(f'教学本地候选 {pin[:14]}… 仅用于新会话，未发布。', flush=True)
+            if args.action == 'rebind':
+                if not pin:
+                    print('当前工具契约已匹配，无需重绑。')
+                return 0
         if args.action == 'check':
             print('依赖、目录及必填配置检查通过。密钥有效性、模型调用和外部服务连通性尚未验证。')
             return 0
@@ -298,7 +338,7 @@ def main(argv: list[str] | None = None, *, project: Path = PROJECT) -> int:
             if args.action == 'prepare':
                 return 0
         return run_services(project, env, specs, runtime / 'logs', args.startup_timeout)
-    except (RuntimeError, ValueError, OSError, ImportError) as exc:
+    except (RuntimeError, ValueError, OSError, ImportError, sqlite3.Error) as exc:
         print(f'启动检查未通过：{exc}', file=sys.stderr)
         return 1
 

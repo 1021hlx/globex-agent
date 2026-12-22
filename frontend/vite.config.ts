@@ -1,11 +1,12 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { evaluationPlugin } from "./evaluationPlugin";
 
 export default defineConfig(({ mode }) => {
   const demo = mode === "demo";
   const target = process.env.API_PROXY_TARGET ?? (demo ? "http://127.0.0.1:8000" : "http://127.0.0.1:8200");
   return {
-    plugins: [react()],
+    plugins: [react(), mode === "development" && evaluationPlugin()],
     build: {
       rollupOptions: {
         output: {

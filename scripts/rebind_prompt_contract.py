@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import sqlite3
 import uuid
@@ -43,19 +44,27 @@ def inspect_rebind(path, contract, *, source_version=""):
         "local_candidate_only": True, "deployment_published": False, "requires_new_sessions": True}
 
 
+def _private_file(path: Path) -> Path:
+    path.touch(mode=0o600, exist_ok=False)
+    if os.name == "nt":
+        from scripts.bootstrap_local import _windows_teaching_config_permissions
+        _windows_teaching_config_permissions(path, restrict=True)
+    return path
+
+
 def prepare_rebind(path, contract, output_dir, *, source_version=""):
     registry, original, protected = _read_original(path, contract, source_version)
     output_dir = Path(output_dir).resolve()
     output_dir.mkdir(parents=True, mode=0o700, exist_ok=False)
-    backup = output_dir / "registry-before.sqlite3"
+    backup = _private_file(output_dir / "registry-before.sqlite3")
     with sqlite3.connect(registry.path.resolve().as_uri() + "?mode=ro", uri=True) as source:
         with sqlite3.connect(backup) as target:
             source.backup(target)
-    backup.chmod(0o600)
+            if target.execute("PRAGMA quick_check").fetchone() != ("ok",):
+                raise PromptRegistryError("注册表备份校验失败，未导入候选")
     # 只在受限证据目录保存原文本，不向标准输出回显正文。
-    exported = output_dir / "original-prompt.yml"
-    exported.write_text(yaml.safe_dump(original["document"], allow_unicode=True, sort_keys=False))
-    exported.chmod(0o600)
+    exported = _private_file(output_dir / "original-prompt.yml")
+    exported.write_text(yaml.safe_dump(original["document"], allow_unicode=True, sort_keys=False), encoding="utf-8")
     version = registry.import_version(exported)
     if version["document"] != original["document"]:
         raise PromptRegistryError("重绑后的原 Prompt 正文不一致，停止使用候选")
@@ -75,7 +84,7 @@ def prepare_rebind(path, contract, output_dir, *, source_version=""):
         "protected_registry_tables_unchanged": True,
         "next_process_environment": {"PROMPT_PIN_VERSION": version["version_id"]},
         "release_status": "NOT_EVALUATED_FOR_PRODUCTION_RELEASE"}
-    (output_dir / "rebind-report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
+    (output_dir / "rebind-report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return result
 
 

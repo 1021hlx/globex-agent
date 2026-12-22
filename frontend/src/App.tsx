@@ -20,6 +20,7 @@ import ProductCards, { ProductImage } from "./components/ProductCards";
 import ProductHistory from "./components/ProductHistory";
 import ProductDetail from "./components/ProductDetail";
 import ProductCatalog from "./components/ProductCatalog";
+import EvaluationWorkspace from "./components/EvaluationWorkspace";
 import ConfirmationCards from "./components/ConfirmationCards";
 import OrderIntentForm from "./components/OrderIntentForm";
 import ProductComparison from "./components/ProductComparison";
@@ -31,7 +32,7 @@ import { CatalogMediaProvider } from "./components/CatalogMedia";
 import BuyerWorkspace from "./components/BuyerWorkspace";
 import { skillQueryDraft, submitSkillQuery } from "./lib/skills";
 
-type View = "shopping" | "catalog" | "favorites" | "skills" | "preferences" | "orders" | "automations";
+type View = "shopping" | "catalog" | "evaluations" | "favorites" | "skills" | "preferences" | "orders" | "automations";
 const STARTERS = [
   "我想先逛逛旅行装备。请用“旅行装备”这个关键词一次搜索，返回 12 件候选，暂不扩展关键词或按子品类拆分搜索。收货国家中国，单件商品价格不超过 500 元人民币，运费和税费另列。先展示这批商品卡，再简要说明用途；符合条件不足 12 件时请如实说明。",
   "想买日常通勤耳机，帮我理一理选购思路。",
@@ -41,7 +42,7 @@ const VIEW_KEY = "globex.workspace.view";
 function readView(): View {
   try {
     const saved = sessionStorage.getItem(VIEW_KEY);
-    if (saved && ["shopping", "catalog", "favorites", "skills", "preferences", "orders", "automations"].includes(saved))
+    if (saved && ["shopping", "catalog", "evaluations", "favorites", "skills", "preferences", "orders", "automations"].includes(saved))
       return saved as View;
   } catch { /* 存储受限时使用首页。 */ }
   return "shopping";
@@ -392,6 +393,7 @@ export default function App() {
   );
   const navItems: { id: View; label: string; icon: string }[] = [
     { id: "catalog", label: "商品展示", icon: "bag" },
+    { id: "evaluations", label: "评测中心", icon: "evaluation" },
     { id: "orders", label: "订单与收藏", icon: "order" },
     { id: "skills", label: "扩展", icon: "extension" },
     { id: "preferences", label: "长期偏好", icon: "spark" },
@@ -473,7 +475,7 @@ export default function App() {
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
               </button>
               <span className="mobile-brand-mark" aria-hidden="true"><Icon name="globe" /></span>
-              <div><div className="mobile-header-title">{view === "shopping" ? "Globex" : view === "catalog" ? "商品展示" : view === "favorites" ? "心选收藏" : view === "orders" ? "我的订单" : view === "preferences" ? "长期偏好" : view === "skills" ? "扩展中心" : "自动化"}{view === "shopping" && <small>环球好物</small>}</div><div className="breadcrumb"><span>Globex</span><span>／</span><span>环球好物</span></div>
+              <div><div className="mobile-header-title">{view === "shopping" ? "Globex" : view === "favorites" ? "心选收藏" : view === "orders" ? "我的订单" : view === "skills" ? "扩展中心" : navItems.find(item => item.id === view)?.label}{view === "shopping" && <small>环球好物</small>}</div><div className="breadcrumb"><span>Globex</span><span>／</span><span>{view === "evaluations" ? "工程评测" : "环球好物"}</span></div>
               <h1>{view === "shopping" ? agent.history.find(item => item.id === agent.sessionId)?.title ?? "新的选购" : navItems.find((item) => item.id === (view === "favorites" ? "orders" : view))?.label}</h1></div>
             </div>
             <div className="topbar-actions">
@@ -484,6 +486,7 @@ export default function App() {
             </div>
           </header>
           {view === "catalog" && <ProductCatalog request={agent.workspaceRequest} onDetail={setDetail} />}
+          {view === "evaluations" && <EvaluationWorkspace />}
           {view === "shopping" && agent.products.length > 0 && <nav className="mobile-shopping-tabs" aria-label="选购内容切换">
             <button aria-pressed={mobileShoppingPanel === "products"} onClick={() => { setMobileShoppingPanel("products"); window.scrollTo({ top: 0 }); }}><Icon name="bag" />找到的好物 <span>{agent.products.length}</span></button>
             <button aria-pressed={mobileShoppingPanel === "conversation"} onClick={() => { setMobileShoppingPanel("conversation"); autoScroll.current = false; window.scrollTo({ top: 0 }); }}><Icon name="chat" />选购对话</button>
@@ -799,7 +802,7 @@ export default function App() {
       </div>}
       <nav className="mobile-bottom-nav" aria-label="手机底部导航">
         {([{ id: "shopping", label: "选购", icon: "globe" }, { id: "favorites", label: "收藏", icon: "heart" }, { id: "orders", label: "订单", icon: "order" }, { id: "preferences", label: "偏好", icon: "spark" }] as const).map(item => <button key={item.id} className={view === item.id ? "is-active" : ""} aria-current={view === item.id ? "page" : undefined} onClick={() => switchView(item.id)}><span><Icon name={item.icon}/>{item.id === "favorites" && favorites.length > 0 && <i/>}</span><strong>{item.label}</strong></button>)}
-        <button className={view === "catalog" || view === "skills" || view === "automations" || mobileNavOpen ? "is-active" : ""} aria-expanded={mobileNavOpen} aria-controls="workspace-navigation" onClick={() => setMobileNavOpen(true)}><span><Icon name="extension"/></span><strong>更多</strong></button>
+        <button className={view === "catalog" || view === "evaluations" || view === "skills" || view === "automations" || mobileNavOpen ? "is-active" : ""} aria-expanded={mobileNavOpen} aria-controls="workspace-navigation" onClick={() => setMobileNavOpen(true)}><span><Icon name="extension"/></span><strong>更多</strong></button>
       </nav>
       {historySearchOpen && <HistorySearch history={agent.history} currentSessionId={agent.sessionId}
         busy={busy} error={agent.historyError} onOpen={openSession} onClose={() => setHistorySearchOpen(false)} />}

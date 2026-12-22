@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 const paths: Record<string, ReactNode> = {
+  evaluation: <><path d="M3 3v18h18M7 15l4-5 4 3 6-8" /><path d="M16 5h5v5" /></>,
   globe: (
     <>
       <circle cx="12" cy="12" r="9" />
