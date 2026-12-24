@@ -22,6 +22,7 @@ from __future__ import annotations
 import logging
 import asyncio
 import re
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -39,6 +40,18 @@ from app.application.usecases.product_media import product_media
 from app.infrastructure.retrieval.bm25 import bm25_rank, reciprocal_rank_fusion
 
 logger = logging.getLogger(__name__)
+
+# 仅教学请求绑定旁路观察器。使用原始排序的引用，工具结果和模型上下文保持不变。
+search_observer = ContextVar("search_observer", default=None)
+
+
+async def _observe(result, **stages):
+    observer = search_observer.get()
+    if observer is not None:
+        try:
+            await observer(result, **stages)
+        except Exception as exc:
+            logger.warning("检索证据未保存：%s", type(exc).__name__)
 
 # 一阶段召回候选数（> top_k，给精排留空间）
 _RECALL_TOP_N = 8
@@ -164,12 +177,15 @@ class CatalogSearchUseCase:
         exact_id = spec.sku_id or spec.product_id
         identifiers = [exact_id] if exact_id else list(dict.fromkeys(re.findall(r"(?<![A-Za-z0-9])P\d{4,}(?:-S\d+)?(?![A-Za-z0-9-])", spec.normalized_query.upper())))
         if identifiers:
-            return await self._execute_exact_ids(spec, identifiers)
+            result = await self._execute_exact_ids(spec, identifiers)
+            await _observe(result, top_k=spec.top_k)
+            return result
         if self._hybrid_enabled:
             return await self._execute_hybrid(spec)
         scored: list[tuple[float, Product]] = []
         recall_strategy = "keyword_2gram"
         rerank_applied = False
+        vector_failed = False
 
         if self._embedder is not None and self._vector_index is not None:
             try:
@@ -177,8 +193,10 @@ class CatalogSearchUseCase:
                 recall_strategy = "embedding_only"
             except Exception as err:  # noqa: BLE001 —— 召回基建异常必须降级而非失败
                 logger.warning("向量召回不可用，降级关键词召回：%s", err)
+                vector_failed = True
                 scored = []
 
+        before = scored
         if recall_strategy == "embedding_only" and scored:
             # 二阶段精排；失败降级按向量分排序
             try:
@@ -189,6 +207,7 @@ class CatalogSearchUseCase:
                 logger.warning("rerank 不可用，按向量分排序：%s", err)
         elif not scored:
             scored = await self._keyword_recall(spec)
+            before = scored
             recall_strategy = "keyword_2gram"
 
         # ship_to / 价格硬约束过滤 + top_k 截断（硬约束走结构化过滤，不交给模型）
@@ -212,6 +231,8 @@ class CatalogSearchUseCase:
             # 如实告知"召回到了但被硬约束挡掉"，否则模型分不清"库里没有"与"被过滤"，
             # 会把超预算商品答成"没有这个商品"
             result["filtered_out"] = filtered_out
+        await _observe(result, top_k=spec.top_k, before=before, ranked=scored, eligible=filtered,
+                       vector_failed=vector_failed, reranker_enabled=self._reranker is not None)
         return result
 
     async def _execute_exact_ids(self, spec: ProductSearchSpec, identifiers: list[str]) -> dict:
@@ -291,6 +312,7 @@ class CatalogSearchUseCase:
         # 单路故障时保留健康侧，不让零权重把降级结果清空。
         weights = self._fusion_weights if vector_hits is not None else (1.0, 0.0)
         scored = reciprocal_rank_fusion(lexical_hits, vector_eligible, weights=weights)
+        before = scored
         stages = None
         if self._capture_retrieval_stages:
             stages = {
@@ -324,6 +346,9 @@ class CatalogSearchUseCase:
         if stages is not None:
             stages["ranked_candidates"] = [p.product_id for _, p in deduped]
             result["retrieval_stages"] = stages
+        await _observe(result, top_k=spec.top_k, before=before, ranked=scored, eligible=deduped,
+                       lexical=lexical_hits, vector=vector_eligible, reranker_enabled=self._reranker is not None,
+                       vector_failed=vector_hits is None and self._embedder is not None and self._vector_index is not None)
         return result
 
     def _reject_reason(self, product: Product, spec: ProductSearchSpec, primary=None) -> Optional[str]:

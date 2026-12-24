@@ -1,3 +1,4 @@
+import { validTrace } from "./traceLinks";
 // 开发服务与浏览器目录选择器共用解析规则。绝不透传消息、参数、工具结果或整个清单。
 type Fields = Record<string, unknown>;
 const fields = (v: unknown): Fields => v && typeof v === "object" && !Array.isArray(v) ? v as Fields : {};
@@ -95,7 +96,9 @@ export function parseTrace(text: string, row: CaseRow) {
     if (event.case_id !== row.id || event.strategy !== row.original || event.repetition !== row.repetition
       || event.sequence !== index + 1 || time === null) throw Error("Trace 与场景不匹配");
     if (index === 0) start = time;
-    return { line: index + 1, ms: Math.round((time - start) * 1000), kind: tag(event.kind),
+    const id = fields(event.correlation).trace_id;
+    const link: {traceId?: string} = validTrace(id) ? {traceId: id} : {};
+    return { ...link, line: index + 1, ms: Math.round((time - start) * 1000), kind: tag(event.kind),
       label: tag(payload.tool) || tag(event.call_kind), status: tag(payload.state) || tag(payload.protocol_status) };
   });
 }
@@ -148,4 +151,31 @@ export function folderReports(files: File[]): EvaluationSource {
       return parseTrace(text, row);
     },
   };
+}
+
+export type EvidenceMatch = {
+  run: string; report: string; row: CaseRow; line: number; exact: boolean; tool: string;
+};
+
+// 只比较经清单和场景校验的摘要，不上传本地证据。工具同名仅供回归参照。
+export async function findEvidence(source: EvaluationSource, trace: string, tools: Set<string>, signal: AbortSignal) {
+  const matches: EvidenceMatch[] = [];
+  let skipped = 0;
+  for (const header of await source.list()) {
+    signal.throwIfAborted();
+    let report: EvaluationRun;
+    try { report = await source.report(header.key); }
+    catch { skipped++; continue; }
+    for (const row of report.rows) {
+      if (!row.trace) continue;
+      signal.throwIfAborted();
+      try {
+        const events = await source.trace(header.key, row);
+        const exact = events.find(e => e.traceId === trace);
+        const hit = exact ?? events.find(e => e.kind === "tool_result" && tools.has(e.label));
+        if (hit) matches.push({run: header.key, report: header.id, row, line: hit.line, exact: !!exact, tool: hit.label});
+      } catch { skipped++; }
+    }
+  }
+  return { matches: matches.sort((a,b) => Number(b.exact)-Number(a.exact)), skipped };
 }

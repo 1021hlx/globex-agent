@@ -1,4 +1,5 @@
 import type { HttpAgentConfig } from "@ag-ui/client";
+import { rememberTrace } from "./traceLinks";
 
 type Fetcher = NonNullable<HttpAgentConfig["fetch"]>;
 type Options = {
@@ -31,6 +32,7 @@ export function recoveringFetch(fetcher: Fetcher, options: Options): Fetcher {
       response = await reconnect();
       journaled = true;
     }
+    if (!journaled) rememberTrace(options.runId, response.headers.get("x-trace-id"));
     if (!response.ok || !response.body) return response;
     const encoder = new TextEncoder();
     const body = new ReadableStream<Uint8Array>({

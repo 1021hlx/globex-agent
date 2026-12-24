@@ -6,8 +6,10 @@ import { displayShoppingMessage } from "./ShoppingForm";
 import ExecutionTrace from "./ExecutionTrace";
 import type { LoadToolProducts } from "./ToolProductResult";
 import "./conversationDensity.css";
+import { traceForRun } from "../lib/traceLinks";
 
-export default function ConversationTurns({ messages, activities, activeRunId, running, loadToolProducts, loadImage, deleteImage }: {
+export default function ConversationTurns({ messages, activities, activeRunId, running, loadToolProducts, loadImage, deleteImage, openTrace }: {
+  openTrace?: (id: string) => void;
   messages: ChatMessage[]; activities: ExecutionActivity[]; activeRunId?: string; running: boolean;
   loadToolProducts?: LoadToolProducts;
   loadImage?: LoadImage; deleteImage?: (id:string)=>Promise<void>;
@@ -23,13 +25,16 @@ export default function ConversationTurns({ messages, activities, activeRunId, r
     {[...turns].map(([key, turn]) => {
       const assistants = turn.messages.filter(message => message.role === "assistant");
       const live = running && turn.runId === activeRunId;
+      const traceId = traceForRun(turn.runId);
       return <div className="conversation-turn" key={key}>
         {turn.messages.filter(message => message.role === "user").map(message =>
           <div className="query-row" key={message.id}><div className="query-bubble"><MessageImages images={message.attachments} load={loadImage} remove={deleteImage} disabled={running}/>{displayShoppingMessage(message)}</div><span className="query-avatar">你</span></div>)}
         {(turn.runId || assistants.length > 0) && <div className="assistant-row">
           <div className="assistant-mark"><Icon name="globe" /></div>
           <div className="assistant-response">
-            <div className="assistant-label">Globex <span>选购助手</span></div>
+            <div className="assistant-label">Globex <span>选购助手</span>
+              {!live && traceId && openTrace && <button className="turn-trace" onClick={() => openTrace(traceId)}>查看调用链 ↗</button>}
+            </div>
             {turn.runId && <ExecutionTrace activities={activities} runId={turn.runId} running={live} compact loadToolProducts={loadToolProducts} />}
             {assistants.map((message, index) => <div className={`assistant-text ${live && index === assistants.length - 1 ? "typing" : ""}`} key={message.id}>
               <Markdown content={message.content} streaming={live && index === assistants.length - 1} />

@@ -4,6 +4,7 @@ dist
 .env*
 **/.env*
 **/*.local.env
+**/*.env
 **/.secrets
 **/secrets
 **/*.pem

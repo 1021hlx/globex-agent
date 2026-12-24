@@ -7,6 +7,7 @@ __pycache__/
 .env.*
 !.env.example
 *.local.env
+*.env
 *.pem
 *.key
 *.p12
@@ -81,7 +82,6 @@ frontend/dist/
 .venv-voice-browser/
 /runtime/voice-smoke/
 
-# 独立 clone 本地配置、随机令牌与交易/会话库。
-/runtime/local/
-/runtime/teaching/
-/runtime/external/
+# 运行目录还可能包含浏览器用户资料、自定义测试库。原始证据只保留在本机。
+/runtime/
+/eval/verification/

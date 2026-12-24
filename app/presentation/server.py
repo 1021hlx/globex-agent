@@ -23,6 +23,7 @@ import asyncio
 import contextlib
 import hashlib
 import logging
+import os
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -104,7 +105,13 @@ def build_app() -> FastAPI:
             await c.shutdown()
 
     api = FastAPI(title="Globex 跨境电商 Agent", version="0.4.0", lifespan=lifespan)
-    api.add_middleware(TracingASGIMiddleware)
+    if os.getenv("GLOBEX_TEACHING_HTTP") == "1":
+        from app.presentation.teaching_http import TeachingHTTPTracing
+        from app.presentation.online_traces import register_online_traces
+        api.add_middleware(TeachingHTTPTracing)
+        register_online_traces(api)
+    else:
+        api.add_middleware(TracingASGIMiddleware)
 
     def container() -> Container:
         if "c" not in state:
@@ -392,7 +399,8 @@ def build_container_origins() -> list[str]:
     """CORS 需要在 app 构造期就确定，此处单独读一次配置。"""
     from app.infrastructure.settings import load_settings
 
-    return load_settings().cors_origins
+    # 构造路由时只读跨域配置。进入 lifespan 构建真实容器时仍严格校验模型凭据。
+    return load_settings(require_llm_key=False).cors_origins
 
 
 app = build_app()

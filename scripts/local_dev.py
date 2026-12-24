@@ -60,6 +60,7 @@ def environment(project: Path, *, external: bool = False, runtime_dir: Path | No
     else:
         env.update(os.environ)
     env['PYTHONUTF8'] = '1'
+    env['GLOBEX_TEACHING_HTTP'] = '1' if teaching else '0'
     env['PYTHONUNBUFFERED'] = '1'
     if not external:
         from scripts.bootstrap_local import load_environment

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { folderReports, teachingReports, type CaseRow, type EvaluationRun, type EvaluationSource, type RunHeader } from "../lib/evaluation";
 import Icon from "./Icon";
+import OnlineTraces from "./OnlineTraces";
+import { QualityDashboard } from "./OnlineQuality";
+import type { EvidenceMatch } from "../lib/evaluation";
 import "./evaluationWorkspace.css";
 
 const statusNames: Record<string, string> = { completed: "已完成", failed: "运行失败", running: "运行中", cancelled: "已取消" };
@@ -13,7 +16,17 @@ const label = (run: RunHeader) => profiles[run.profile] ?? run.profile;
 const defaultSource = import.meta.env.MODE === "development" ? teachingReports : null;
 type Tab = "运行概览" | "历史对比" | "Trace 定位";
 
-export default function EvaluationWorkspace({ initialSource = defaultSource }: { initialSource?: EvaluationSource | null }) {
+export default function EvaluationWorkspace({ initialSource = defaultSource, initialTrace = "" }: { initialSource?: EvaluationSource | null; initialTrace?: string }) {
+  const [online, setOnline] = useState<string | null>(initialTrace || null);
+  const quality = online === "searches" || online === "cases" ? online : null;
+  const [evidence, setEvidence] = useState<EvidenceMatch>();
+  function locate(match: EvidenceMatch, trace: string) {
+    change(teachingReports, match.run);
+    setEvidence(match);
+    setReturnTrace(trace);
+    setOnline(null);
+  }
+  const [returnTrace, setReturnTrace] = useState("");
   const [source, setSource] = useState(initialSource);
   const [headers, setHeaders] = useState<RunHeader[]>([]);
   const [selected, setSelected] = useState("");
@@ -25,7 +38,7 @@ export default function EvaluationWorkspace({ initialSource = defaultSource }: {
   const picker = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!source) return;
+    if (!source || online !== null) return;
     let active = true;
     let timer: number | undefined;
     async function update(store: EvaluationSource) {
@@ -34,6 +47,7 @@ export default function EvaluationWorkspace({ initialSource = defaultSource }: {
         if (!active) return;
         setHeaders(items);
         const next = items.find(h => h.key === (selected || visibleKey.current)) ?? items[0];
+        if (evidence && next?.key !== evidence.run) throw Error("证据目录不可用");
         const detail = next ? await store.report(next.key) : null;
         if (!active) return;
         visibleKey.current = detail?.key ?? "";
@@ -50,15 +64,26 @@ export default function EvaluationWorkspace({ initialSource = defaultSource }: {
     }
     void update(source);
     return () => { active = false; window.clearTimeout(timer); };
-  }, [source, selected, revision]);
+  }, [source, selected, revision, online, evidence]);
 
   function change(next: EvaluationSource, key = "") {
+    setEvidence(undefined); setReturnTrace("");
     setBusy(true); setError(""); setRun(null); setSelected(key);
     if (source !== next) { setHeaders([]); visibleKey.current = ""; }
     setSource(next); setRevision(n => n + 1);
   }
 
   return <section className="eval-workspace" aria-label="评测中心">
+    {import.meta.env.DEV && <div className="ev-modes">
+      <button aria-pressed={online === null} onClick={() => setOnline(null)}>评测报告</button>
+      <button aria-pressed={online !== null && !quality} onClick={() => setOnline("")}>在线对话 · Langfuse</button>
+      <button aria-pressed={online === "searches"} onClick={() => setOnline("searches")}>检索分析</button>
+      <button aria-pressed={online === "cases"} onClick={() => setOnline("cases")}>Bad Case 库</button>
+    </div>}
+    {quality ? <QualityDashboard key={quality} mode={quality} openTrace={setOnline}/> :
+      online !== null && <OnlineTraces key={online} initialTrace={online} locate={locate} openCases={()=>setOnline("cases")} />}
+    <div hidden={online !== null}>
+    {returnTrace && <p><button onClick={()=>setOnline(returnTrace)}>← 返回在线对话</button>　{evidence?.exact ? "Trace ID 一致" : "同工具回归参考 · 与线上对话分开评估"}</p>}
     <div className="ev-toolbar">
       <select aria-label="评测运行" value={run?.key || selected} disabled={!headers.length}
         onChange={e => source && change(source, e.target.value)}>
@@ -77,15 +102,16 @@ export default function EvaluationWorkspace({ initialSource = defaultSource }: {
     <div className="ev-caption">Harness · {source === teachingReports ? "项目报告 · 每 10 秒刷新" : "本地文件 · 仅在浏览器读取"} · {headers.length} 份报告</div>
     {error && <p className="ev-warning" role="alert">{error}{run && " 当前保留上次读取的结果。"}</p>}
     {!run && !error && <div className="ev-card ev-empty" role="status">{busy ? "正在读取评测记录…" : "请选择包含 manifest.json 和 results.json 的 Harness 报告目录，可同时读取多个子目录。"}</div>}
-    {run && source && <RunDetail key={run.key} run={run} source={source} revision={revision} />}
+    {run && source && <RunDetail key={run.key} run={run} source={source} revision={revision} inspect={setOnline} evidence={evidence} />}
+    </div>
   </section>;
 }
 
-function RunDetail({ run, source, revision }: { run: EvaluationRun; source: EvaluationSource; revision: number }) {
-  const [tab, setTab] = useState<Tab>("运行概览");
+function RunDetail({ run, source, revision, inspect, evidence }: { run: EvaluationRun; source: EvaluationSource; revision: number; inspect: (id:string)=>void; evidence?: EvidenceMatch }) {
+  const [tab, setTab] = useState<Tab>(evidence ? "Trace 定位" : "运行概览");
   const [query, setQuery] = useState("");
   const [failedOnly, setFailedOnly] = useState(false);
-  const [target, setTarget] = useState("");
+  const [target, setTarget] = useState(evidence?.row.key ?? "");
   const [page, setPage] = useState(0);
   const { rows, contracts, strategies } = run;
   const failed = rows.filter(r => r.passed === false);
@@ -150,7 +176,8 @@ function RunDetail({ run, source, revision }: { run: EvaluationRun; source: Eval
           {!current && <option value="">选择场景</option>}
           {rows.map(r => <option key={r.key} value={r.key}>{r.id} · {r.strategy} · 第 {r.repetition + 1} 次 · {outcome(r.passed)}</option>)}
         </select>
-        {current && <TracePanel key={current.key + revision} source={source} runKey={run.key} row={current} />}
+        {current && <TracePanel key={current.key + revision} source={source} runKey={run.key} row={current} inspect={inspect}
+          initialLine={evidence?.row.key === current.key ? evidence.line : 0} />}
       </> : <>
         <div className="ev-toolbar">
           <input type="search" placeholder="搜索场景、策略、断言或 Trace 文件" aria-label="搜索场景" value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} />
@@ -184,10 +211,10 @@ function RunDetail({ run, source, revision }: { run: EvaluationRun; source: Eval
   </>;
 }
 
-function TracePanel({ source, runKey, row }: { source: EvaluationSource; runKey: string; row: CaseRow }) {
+function TracePanel({ source, runKey, row, inspect, initialLine }: { source: EvaluationSource; runKey: string; row: CaseRow; inspect: (id:string)=>void; initialLine:number }) {
   const [events, setEvents] = useState<Awaited<ReturnType<EvaluationSource["trace"]>>>([]);
   const [error, setError] = useState(false);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(initialLine);
   const [filter, setFilter] = useState("");
   useEffect(() => {
     let active = true;
@@ -216,7 +243,10 @@ function TracePanel({ source, runKey, row }: { source: EvaluationSource; runKey:
         <h2>证据位置</h2>
         <code>{row.trace || "未知"}{selected && ":" + selected.line}</code>
         {selected && <p>{selected.kind} · {selected.label} {selected.status}</p>}
-        <small>时间相对首条事件。本地证据未关联在线 Trace ID。</small>
+        <small>时间相对首条事件。{!selected?.traceId && "此事件未记录在线 Trace ID。"}</small>
+        {selected?.traceId && <p><code>{selected.traceId}</code>
+          {source === teachingReports && <button onClick={() => inspect(selected.traceId!)}>核对在线链路 ↗</button>}
+        </p>}
         <h2>场景断言</h2>
         {!row.checks.length && <small>没有断言记录</small>}
         {row.checks.map(c => <div key={c.label} className={tone(c.passed)}>{outcome(c.passed)}　{c.label}</div>)}

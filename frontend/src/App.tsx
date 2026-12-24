@@ -72,6 +72,7 @@ export default function App() {
   const composerRef = useRef<HTMLDivElement>(null);
   const navigationRef = useRef<HTMLElement>(null);
   const [historySearchOpen, setHistorySearchOpen] = useState(false);
+  const [traceTarget, setTraceTarget] = useState("");
   const [atmosphere, setAtmosphere] = useState(() => {
     try { return localStorage.getItem("globex.atmosphere") !== "off"; } catch { return true; }
   });
@@ -333,6 +334,7 @@ export default function App() {
     window.scrollTo({ top: 0 });
   };
   const switchView = (next: View) => {
+    setTraceTarget("");
     setView(next);
     setMobileNavOpen(false);
     window.scrollTo({ top: 0 });
@@ -486,7 +488,7 @@ export default function App() {
             </div>
           </header>
           {view === "catalog" && <ProductCatalog request={agent.workspaceRequest} onDetail={setDetail} />}
-          {view === "evaluations" && <EvaluationWorkspace />}
+          {view === "evaluations" && <EvaluationWorkspace initialTrace={traceTarget} />}
           {view === "shopping" && agent.products.length > 0 && <nav className="mobile-shopping-tabs" aria-label="选购内容切换">
             <button aria-pressed={mobileShoppingPanel === "products"} onClick={() => { setMobileShoppingPanel("products"); window.scrollTo({ top: 0 }); }}><Icon name="bag" />找到的好物 <span>{agent.products.length}</span></button>
             <button aria-pressed={mobileShoppingPanel === "conversation"} onClick={() => { setMobileShoppingPanel("conversation"); autoScroll.current = false; window.scrollTo({ top: 0 }); }}><Icon name="chat" />选购对话</button>
@@ -523,6 +525,7 @@ export default function App() {
               ) : (
                 <div className="mobile-conversation-content">
                 <ConversationTurns loadImage={agent.loadImage} deleteImage={agent.deleteImage} messages={agent.messages} activities={activities} activeRunId={lastUser?.runId}
+                  openTrace={import.meta.env.DEV ? id => { switchView("evaluations"); setTraceTarget(id); } : undefined}
                   running={agentRunning} loadToolProducts={loadToolProducts} />
                 </div>
               )}
