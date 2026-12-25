@@ -1,20 +1,15 @@
 """真实中央 ASGI → Globex 旧 HTTP → 商家视图，共用临时订单与库存事实。"""
-from pathlib import Path
-import sys
 from types import SimpleNamespace
 
 import httpx
 import pytest
 
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[1].parents[3]
-sys.path[:0] = [str(REPOSITORY_ROOT / "公共工程/commerce-service"),
-    str(REPOSITORY_ROOT / "项目实战-全球卖商家经营助手/线上版本/项目工程/voyager-agent/backend")]
-
-from commerce_service.api import Settings, create_app
-from commerce_service.database import CoreDatabase
-from commerce_service.payments import MockPaymentProvider
-from commerce_service.aftersales import MockRefundProvider
+# 与独立启动器使用同一个锁定的 Commerce 包，商家视图由其 ASGI 接口提供。
+from commerce.api import Settings, create_app
+from commerce.persistence.database import CoreDatabase
+from commerce.domain.payment.service import MockPaymentProvider
+from commerce.domain.aftersales.service import MockRefundProvider
 from app.infrastructure.central_commerce import CommerceClient, RemoteConfirmationService, RemoteTradeStore
 from app.application.usecases.order_usecases import CancelOrderUseCase, QueryOrderUseCase
 from app.infrastructure.eventbus import TradeEventBus
@@ -75,6 +70,34 @@ async def resolve(buyer, envelope):
         "snapshot_hash": confirmation["snapshot_hash"], "approved": True})
     assert response.status_code == 200, response.text
     return response.json()
+
+
+async def test_lost_prepare_response_reuses_central_confirmation_after_restart(ecosystem, tmp_path):
+    from app.application.usecases.order_usecases import OrderItemInput
+    from app.domain.order.address import Address
+
+    client = ecosystem.store.client
+    acknowledgements = []
+    async def drop_first_ack(*args):
+        result = await client.rpc(*args)
+        acknowledgements.append(result["confirmation"]["confirmation_id"])
+        if len(acknowledgements) == 1:
+            raise TimeoutError()
+        return result
+
+    body = prepare_payload()
+    async def prepare():
+        service = RemoteConfirmationService(SimpleNamespace(rpc=drop_first_ack), pending_path=tmp_path/"pending.db")
+        return await service.prepare_order(body["buyer_id"], body["session_id"],
+            [OrderItemInput(**item) for item in body["items"]], Address(**body["shipping_address"]))
+
+    with pytest.raises(TimeoutError):
+        await prepare()
+    await prepare()
+    assert len(acknowledgements) == 2 and len(set(acknowledgements)) == 1
+    with ecosystem.db.transaction("workspace-main") as repo:
+        assert repo.conn.execute("SELECT count(*) FROM buyer_confirmations").fetchone()[0] == 1
+        assert repo.all("orders") == []
 
 
 async def test_one_canonical_order_across_buyer_confirm_merchant_list_retry_and_owner_isolation(ecosystem):

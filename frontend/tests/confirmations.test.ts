@@ -67,6 +67,24 @@ const input = {
   shipping_address: card.payload.shipping_address,
 };
 describe("权威确认快照与用户动作", () => {
+  it("浏览器重载后复用未知回执的请求号，不持久化地址，成功后清理",async()=>{
+    const values=new Map<string,string>();
+    const persistent={getItem:(key:string)=>values.get(key)??null,
+      setItem:(key:string,value:string)=>{values.set(key,value);},removeItem:(key:string)=>{values.delete(key);}};
+    const ids:string[]=[];
+    const client=()=>new CommerceClient({buyerId:"b1",url:"/commerce/ag-ui/run",storage:persistent,fetch:async(_url,init)=>{
+      const body=JSON.parse(String(init.body));ids.push(body.request_id);
+      if(ids.length===1)throw new Error("结果未知");
+      return response({confirmation:{...card,session_id:body.session_id}});
+    }});
+    expect(await client().prepareOrder(input)).toBe(false);
+    expect(JSON.stringify([...values])).not.toContain("测试地址");
+    expect(await client().prepareOrder(input)).toBe(true);
+    expect(ids[0]).toBe(ids[1]);
+    expect([...values.keys()].some(key=>key.startsWith("globex.prepare."))).toBe(false);
+    expect(await client().prepareOrder(input)).toBe(true);
+    expect(ids[2]).not.toBe(ids[0]);
+  });
   it("准备结果未知时重试保留请求标识，成功后再次购买使用新标识",async()=>{
     const ids:string[]=[];
     const client=new CommerceClient({buyerId:"b1",url:"/commerce/ag-ui/run",storage,fetch:async(_url,init)=>{

@@ -17,6 +17,7 @@ from agentscope.tool import ToolChunk
 from app.application.usecases.catalog_search import CatalogSearchUseCase
 from app.domain.catalog.product_search_spec import ProductSearchSpec
 from app.domain.catalog.exchange_rate import ExchangeRateTable
+from app.domain.order.ports.trade_store import TradeStoreError
 from app.domain.shipping.tariff_schedule import TariffSchedule
 from app.infrastructure.context import CommerceContext
 from app.infrastructure.eventbus import TradeEventBus
@@ -159,6 +160,10 @@ def build_product_search_tool(usecase: CatalogSearchUseCase, bus: TradeEventBus,
                 sku_id=sku_id,
             )
             result = await usecase.execute(spec)
+        except TradeStoreError as err:
+            error = "暂时无法核实商品报价和库存，请稍后重试。"
+            bus.publish(session_id, "tool.result", {"tool": "product_search_tool", "error": error, "code": err.code})
+            return ToolChunk(content=[TextBlock(type="text", text=f"[error] {error}")], state=ToolResultState.ERROR)
         except ValueError as err:
             bus.publish(session_id, "tool.result", {"tool": "product_search_tool", "error": str(err)})
             return ToolChunk(

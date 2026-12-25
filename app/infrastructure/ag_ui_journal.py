@@ -85,6 +85,9 @@ class AGUIJournal:
                   messages_json TEXT NOT NULL, state_json TEXT NOT NULL, last_run_id TEXT NOT NULL,
                   updated_at REAL NOT NULL);
                 CREATE INDEX IF NOT EXISTS agui_buyer_sessions ON agui_sessions(buyer_id,updated_at);
+                CREATE TABLE IF NOT EXISTS deleted_session_history (
+                  buyer_id TEXT NOT NULL, session_id TEXT NOT NULL, deleted_at REAL NOT NULL,
+                  PRIMARY KEY (buyer_id, session_id));
                 CREATE TABLE IF NOT EXISTS agui_runs (
                   run_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, buyer_id TEXT NOT NULL,
                   fingerprint TEXT NOT NULL, input_json TEXT NOT NULL, projection_json TEXT NOT NULL,
@@ -174,6 +177,10 @@ class AGUIJournal:
         fingerprint = hashlib.sha256(json.dumps(identity, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
         async with self._db(True) as db:
             await self._recover(db, now)
+            # 自动化和网页共用此事务，消除检查可见性与领取运行之间的竞争。
+            if await self._one(db, "SELECT 1 FROM deleted_session_history WHERE buyer_id=? AND session_id=?",
+                               (buyer_id, session_id)):
+                raise JournalConflict("会话已删除，请重新选择输出会话。")
             previous = await self._one(db, "SELECT * FROM agui_runs WHERE run_id=?", (run_id,))
             if previous:
                 self._owned(previous, buyer_id, session_id)

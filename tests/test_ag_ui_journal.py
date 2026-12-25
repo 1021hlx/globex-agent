@@ -310,6 +310,61 @@ async def test_complete_history_survives_window_limit_and_restart(tmp_path):
     assert len((await journal.session('s1', 'b1'))['messages']) == 111
 
 
+async def test_manage_history_preserves_run_records_and_buyer_boundaries(tmp_path):
+    path = tmp_path / "history.db"
+    runtime = AGUIRuntime(AGUIJournal(path), ControlledOrchestrator())
+    url = "/commerce/ag-ui/sessions/s1"
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(application(runtime)), base_url="http://test") as client:
+        await client.post("/commerce/ag-ui/run", json=body())
+        original = (await client.get(url + "?buyer_id=b1")).json()
+        assert (await client.patch(url + "?buyer_id=other", json={"title": "改名"})).status_code == 403
+        assert (await client.delete(url + "?buyer_id=other")).status_code == 403
+        for title in ["  ", "a" * 81, "两\n行", 1]:
+            assert (await client.patch(url + "?buyer_id=b1", json={"title": title})).status_code == 422
+        renamed = await client.patch(url + "?buyer_id=b1", json={"title": "  周末出行  "})
+        assert renamed.json() == {"id": "s1", "title": "周末出行"}
+        assert (await client.get(url + "?buyer_id=b1")).json() == {**original, "title": "周末出行"}
+        await client.post("/commerce/ag-ui/run", json=body("r2"))
+        assert (await AGUIJournal(path).sessions("b1"))[0]["title"] == "周末出行"
+        await runtime.journal.reserve(body("r3"), "b1", "owner")
+        assert (await client.delete(url + "?buyer_id=b1")).status_code == 409
+        await runtime.journal.append("r3", "owner", [{"type": "RUN_FINISHED", "threadId": "s1", "runId": "r3"}])
+        assert (await client.delete(url + "?buyer_id=b1")).json() == {"id": "s1", "deleted": True}
+    await runtime.shutdown()
+    runtime = AGUIRuntime(AGUIJournal(path), ControlledOrchestrator())
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(application(runtime)), base_url="http://test") as client:
+        directory = "/commerce/ag-ui/sessions?buyer_id="
+        assert (await client.get(directory + "b1")).json() == {"sessions": [], "deletedIds": ["s1"]}
+        assert (await client.get(directory + "other")).json()["deletedIds"] == []
+        assert (await client.get(url + "?buyer_id=b1")).status_code == 404
+        assert (await client.patch(url + "?buyer_id=b1", json={"title": "新名字"})).status_code == 404
+        assert (await client.post("/commerce/ag-ui/run", json=body("r4"))).status_code == 404
+        assert (await runtime.journal.run("r1", "b1"))["status"] == "completed"
+    await runtime.shutdown()
+
+
+async def test_delete_checks_trade_confirmation_before_hiding_history(tmp_path):
+    from unittest.mock import AsyncMock
+    runtime = AGUIRuntime(AGUIJournal(tmp_path / "history.db"), ControlledOrchestrator())
+    checker = SimpleNamespace(list=AsyncMock(side_effect=[
+        {"confirmations": [{"status": "pending"}]}, TimeoutError(), {},
+        {"confirmations": [{"status": "pending", "expired": True}]},
+    ]))
+    app = FastAPI()
+    register_ag_ui_routes(app, lambda: runtime.orchestrator, lambda: checker, get_runtime=lambda: runtime)
+    url = "/commerce/ag-ui/sessions/s1?buyer_id=b1"
+    try:
+        await runtime.journal.reserve(body(), "b1", "owner")
+        await runtime.journal.append("r1", "owner", [{"type": "RUN_FINISHED", "threadId": "s1", "runId": "r1"}])
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="http://test") as client:
+            for status in (409, 503, 503):
+                assert (await client.delete(url)).status_code == status
+                assert (await client.get(url)).status_code == 200
+            assert (await client.delete(url)).status_code == 200
+    finally:
+        await runtime.shutdown()
+
+
 async def test_session_directory_does_not_silently_hide_older_conversations(tmp_path):
     journal = AGUIJournal(tmp_path / 'many-sessions.db')
     for index in range(101):

@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 import copy
-import re
-
-_IDENTIFIER = re.compile(r"(?<![A-Za-z0-9])P\d{4,}(?:-S\d+)?(?![A-Za-z0-9-])")
+from app.domain.catalog.product_search_spec import product_identifiers
 
 
 class ProductCandidateProjection:
     def __init__(self, raw_query: str):
-        self.identifiers = list(dict.fromkeys(_IDENTIFIER.findall(raw_query.upper())))
+        self.identifiers = product_identifiers(raw_query)
         self._product_order = list(dict.fromkeys(identifier.split("-S", 1)[0] for identifier in self.identifiers))
         self._merge_exact = len(self._product_order) > 1
         self._cards: dict[str, dict] = {}

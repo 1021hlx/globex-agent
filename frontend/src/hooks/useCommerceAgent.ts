@@ -32,6 +32,8 @@ export function useCommerceAgent() {
     stop: client.stop,
     reset: client.reset,
     setSession: client.setSession,
+    renameSession: client.renameSession,
+    deleteSession: client.deleteSession,
     prepareOrder: client.prepareOrder,
     prepareCancel: client.prepareCancel,
     resolveConfirmation: client.resolveConfirmation,

@@ -7,6 +7,8 @@ OrderRepository 提供自增单号（GBX-XXXX 前缀，便于日志排查）。
 from __future__ import annotations
 
 import itertools
+from collections import defaultdict
+from dataclasses import replace
 from typing import Awaitable, Callable, Optional
 
 from app.domain.catalog.ports.product_repository import ProductRepository
@@ -21,7 +23,13 @@ from app.infrastructure.persistence.seed_products import build_seed_products
 class InMemoryProductRepository(ProductRepository):
     def __init__(self, products: Optional[list[Product]] = None) -> None:
         seed = products if products is not None else build_seed_products()
-        self._products: dict[str, Product] = {p.product_id: p for p in seed}
+        # 跨品类复用的同款号不参与自动合并，不改写原始目录。
+        categories = defaultdict(set)
+        for product in seed:
+            if product.canonical_product_id:
+                categories[product.canonical_product_id].add(product.category)
+        self.conflicting_groups = frozenset(key for key, values in categories.items() if len(values) > 1)
+        self._products = {p.product_id: p for p in seed}
         self._inventory_reader: Callable[[list[str]], Awaitable[dict[str, int]]] | None = None
         self._offer_reader = None
 
@@ -32,8 +40,14 @@ class InMemoryProductRepository(ProductRepository):
         self._offer_reader = reader
         self._inventory_reader = None
 
+    @property
+    def live_offers(self) -> bool:
+        return self._offer_reader is not None
+
     async def _refresh_inventory(self, products: list[Product]) -> list[Product]:
         if self._offer_reader is not None and products:
+            # 本次查询独占报价快照，避免并发请求覆盖彼此或污染静态目录。
+            products = [replace(p, skus=[replace(s) for s in p.skus]) for p in products]
             replies = await self._offer_reader([{"product_id": p.product_id, "sku_id": sku.sku_id} for p in products for sku in p.skus])
             offers = {}
             for row in replies:
@@ -47,7 +61,10 @@ class InMemoryProductRepository(ProductRepository):
                     offer = offers.get((product.product_id, sku.sku_id), {})
                     available = offer.get("available") is True
                     if available:
-                        price = Money.of(offer.get("unit_price_minor"), offer.get("currency"))
+                        try:
+                            price = Money.of(offer.get("unit_price_minor"), offer.get("currency"))
+                        except ValueError as err:
+                            raise TradeStoreError("COMMERCE_INVALID_RESPONSE", "中央报价金额或币种无效") from err
                         stock = offer.get("stock")
                         if type(stock) is not int or stock < 0:
                             raise TradeStoreError("COMMERCE_INVALID_RESPONSE", "中央库存格式无效")

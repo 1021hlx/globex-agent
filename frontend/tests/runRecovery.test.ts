@@ -13,6 +13,44 @@ const store = () => {
   return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
 };
 
+it("其他设备删除后，旧缓存和表单都不能复活该会话", async () => {
+  const storage=store();
+  storage.setItem("globex.buyer","b1");
+  storage.setItem("globex.agui.active-session","gone");
+  storage.setItem("globex.agui.sessions.v1",JSON.stringify([{id:"gone",title:"旧标题",updatedAt:1,
+    messages:[{id:"m",role:"user",content:"旧内容"}]}]));
+  const fetch=async(url:string)=>url.includes("/sessions?")
+    ? json({sessions:[],deletedIds:["gone"]}) : json({form:{session_id:"gone",created_at:100}});
+  const client=new CommerceClient({url:"/commerce/ag-ui/run",storage,buyerId:"b1",fetch});
+  await client.initialize();
+  expect(client.getSnapshot()).toMatchObject({history:[],messages:[],shoppingForm:null});
+  expect(storage.getItem("globex.agui.sessions.v1")).toBe("[]");
+  const next=new CommerceClient({url:"/commerce/ag-ui/run",storage,buyerId:"b1",fetch});
+  await next.initialize();
+  expect(next.getSnapshot().sessionId).not.toBe("gone");
+});
+
+it("新会话改名先写服务端，继续对话和旧目录响应不覆盖新标题", async () => {
+  const storage=store();
+  let resolve!: (response:Response)=>void;
+  const client=new CommerceClient({url:"/commerce/ag-ui/run",storage,fetch:async(url,init)=>{
+    if (url.includes("/sessions?")) return new Promise<Response>(finish=>{resolve=finish;});
+    if (init.method==="PATCH") return json({id:storage.getItem("globex.agui.active-session"),title:"新标题"});
+    if (init.method!=="POST") return json({});
+    const {threadId,runId}=JSON.parse(String(init.body));
+    return sse(runId,[[1,{type:"RUN_STARTED",threadId,runId}],[2,{type:"RUN_FINISHED",threadId,runId}]]);
+  }});
+  await client.submit("第一条");
+  const id=client.getSnapshot().sessionId;
+  const pending=client.refreshHistory();
+  await client.renameSession(id,"新标题");
+  resolve(json({sessions:[{id,title:"旧标题",updatedAt:100}]}));
+  await pending;
+  await client.submit("继续");
+  expect(client.getSnapshot().history[0].title).toBe("新标题");
+  expect(JSON.parse(storage.getItem("globex.agui.sessions.v1")!)[0].title).toBe("新标题");
+});
+
 it("重开本次新建的会话也查数据库，恢复超100条原文和运行记录", async () => {
   const storage=store();
   const full=Array.from({length:120},(_,index)=>({id:`old-${index}`,role:index%2 ? 'assistant':'user',content:`历史消息${index}`}));

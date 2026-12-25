@@ -24,6 +24,15 @@ beforeEach(() => {
     if (path.endsWith("/sessions")) return Response.json({sessions});
     if (path.startsWith("/commerce/ag-ui/sessions/")) {
       const id=decodeURIComponent(path.split("/").at(-1)!);
+      if (method === "PATCH" || method === "DELETE") {
+        if (failure) return Response.json({detail:"请稍后重试"},{status:409});
+        if (method === "PATCH") {
+          sessions = sessions.map(item => item.id === id ? {...item, title:body.title} : item);
+          return Response.json({id,title:body.title});
+        }
+        sessions = sessions.filter(item => item.id !== id);
+        return Response.json({id,deleted:true});
+      }
       return Response.json({run:{runId:`run-${id}`,threadId:id,status:"completed",state:{}},
         messages:[{id:`message-${id}`,role:"assistant",content:`已从数据库恢复：${id}`}],activities:[],productHistory:[],events:[]});
     }
@@ -204,7 +213,85 @@ it("侧栏点击搜索才显示输入，按 ID 找到历史并读取服务端正
   expect(host.textContent).toContain("已从数据库恢复：session-backpack");
   expect(requests.some(r=>r.path==="/commerce/ag-ui/sessions/session-backpack" && r.method==="GET")).toBe(true);
   expect(requests.some(r=>r.path==="/commerce/ag-ui/run")).toBe(false);
-  expect(host.querySelectorAll('.sidebar-history button')).toHaveLength(2);
+  expect(host.querySelectorAll('.sidebar-history .history-short')).toHaveLength(2);
+});
+
+it("侧栏重命名同步标题和搜索，失败保留输入，重开保留新名字", async () => {
+  sessions=[{id:"s1",title:"耳机",updatedAt:200}];
+  await mount();
+  await click(host.querySelector(".history-more")!);
+  await click(button("重命名"));
+  const input=document.querySelector<HTMLInputElement>("#session-title")!;
+  expect(document.activeElement).toBe(input);
+  const save=document.querySelector<HTMLButtonElement>(".history-save")!;
+  const change=async(value:string)=>act(async()=>{
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(input,value);
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  await change("    ");
+  expect(save.disabled).toBe(true);
+  await change("  通勤装备  ");
+  failure=true;
+  await act(async()=>save.click());
+  expect(input.value).toBe("  通勤装备  ");
+  expect(document.querySelector(".history-dialog [role=alert]")?.textContent).toContain("请稍后重试");
+  expect(host.querySelector(".history-short")?.textContent).toBe("耳机");
+  failure=false;
+  await act(async()=>save.click());
+  expect(host.querySelector(".workspace-page-title h1")?.textContent).toBe("通勤装备");
+  expect(host.querySelector(".history-short")?.textContent).toBe("通勤装备");
+  expect(requests.find(r=>r.method==="PATCH").headers.Authorization).toBe("Bearer test-token");
+  await click(host.querySelector(".sidebar-search-trigger")!);
+  expect(host.querySelector(".conversation-search-title")?.textContent).toBe("通勤装备");
+  await act(async()=>root.unmount());
+  root=createRoot(host); await mount();
+  expect(host.querySelector(".history-short")?.textContent).toBe("通勤装备");
+  expect(JSON.parse(localStorage.getItem("globex.agui.sessions.v1")!)[0].title).toBe("通勤装备");
+});
+
+it.each(["pause","renew"])("删除合并输出会话必须明确选择关联任务处理方式 %s", async action => {
+  const linkedAutomation = {name:"每日选购", revision:7};
+  const item = {id:"auto", title:"周末清单", updatedAt:100, linkedAutomation};
+  sessions=[item];
+  await mount();
+  await click(host.querySelector(".history-more")!);
+  await click(host.querySelector(".history-remove")!);
+  const form=document.querySelector(".history-dialog")!;
+  expect(form.textContent).toContain("每日选购");
+  const confirm=form.querySelector<HTMLButtonElement>(".history-delete")!;
+  expect(confirm.disabled).toBe(true);
+  await act(async()=>form.querySelectorAll<HTMLInputElement>("input")[action==="pause"?0:1].click());
+  await act(async()=>confirm.click());
+  const request=requests.find(r=>r.method==="DELETE");
+  expect(request.query.get("automation_action")).toBe(action);
+  expect(request.query.get("automation_revision")).toBe("7");
+  expect(host.querySelector(".sidebar-empty")).toBeTruthy();
+});
+
+it("删除要确认，取消或失败保留原记录，删除其他会话不切换，删除当前清理缓存", async () => {
+  sessions=[{id:"s1",title:"耳机",updatedAt:200},{id:"s2",title:"背包",updatedAt:100}];
+  await mount();
+  const openDelete=async(index:number)=>{
+    await click(host.querySelectorAll(".history-more")[index]);
+    await click(host.querySelector(".history-remove")!);
+  };
+  const confirm=()=>act(async()=>document.querySelector<HTMLButtonElement>(".history-delete")!.click());
+  await openDelete(1);
+  expect(document.querySelector(".history-dialog")?.textContent).toContain("背包");
+  await act(async()=>document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true})));
+  expect(requests.some(r=>r.method==="DELETE")).toBe(false);
+  await openDelete(1);
+  failure=true; await confirm();
+  expect(host.querySelectorAll(".history-row")).toHaveLength(2);
+  failure=false; await confirm();
+  expect(host.querySelector(".history-short.current")?.textContent).toBe("耳机");
+  expect(host.querySelectorAll(".history-row")).toHaveLength(1);
+  await openDelete(0); await confirm();
+  expect(host.querySelector(".sidebar-empty")).toBeTruthy();
+  expect(host.textContent).not.toContain("已从数据库恢复：s1");
+  expect(localStorage.getItem("globex.agui.active-session")).not.toBe("s1");
+  expect(localStorage.getItem("globex.agui.sessions.v1")).toBe("[]");
+  expect(requests.some(r=>r.path==="/commerce/ag-ui/run")).toBe(false);
 });
 
 it("从手机导航打开搜索时关闭抽屉，关闭搜索恢复导航按钮焦点和滚动", async () => {

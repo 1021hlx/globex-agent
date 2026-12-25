@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import logging
 import asyncio
-import re
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Optional
@@ -34,12 +33,16 @@ from app.domain.catalog.ports.retrieval_ports import (
     Reranker,
 )
 from app.domain.catalog.product import Product
-from app.domain.catalog.product_search_spec import ProductSearchSpec
+from app.domain.catalog.product_search_spec import ProductSearchSpec, product_identifiers
 from app.domain.shipping.tariff_schedule import TariffSchedule
 from app.application.usecases.product_media import product_media
 from app.infrastructure.retrieval.bm25 import bm25_rank, reciprocal_rank_fusion
 
 logger = logging.getLogger(__name__)
+
+
+class VectorUnavailable(Exception):
+    """仅向量基建异常允许降级，报价异常必须交给调用方。"""
 
 # 仅教学请求绑定旁路观察器。使用原始排序的引用，工具结果和模型上下文保持不变。
 search_observer = ContextVar("search_observer", default=None)
@@ -58,6 +61,9 @@ _RECALL_TOP_N = 8
 
 # 被硬约束挡掉的候选回传条数上限（只回摘要，避免上下文膨胀）
 _FILTERED_OUT_LIMIT = 3
+
+# 共享向量索引的单次查询上限。
+_VECTOR_PAGE_LIMIT = 256
 
 
 @dataclass(frozen=True)
@@ -175,7 +181,7 @@ class CatalogSearchUseCase:
         # 稳定实体 ID 直接核对权威目录，不能用向量 top-N 判断商品是否存在。
         # 结构化标识优先；旧查询文字中的 ID 仍兼容，显式 ID 未命中不能退回模糊检索。
         exact_id = spec.sku_id or spec.product_id
-        identifiers = [exact_id] if exact_id else list(dict.fromkeys(re.findall(r"(?<![A-Za-z0-9])P\d{4,}(?:-S\d+)?(?![A-Za-z0-9-])", spec.normalized_query.upper())))
+        identifiers = [exact_id] if exact_id else product_identifiers(spec.normalized_query)
         if identifiers:
             result = await self._execute_exact_ids(spec, identifiers)
             await _observe(result, top_k=spec.top_k)
@@ -191,13 +197,13 @@ class CatalogSearchUseCase:
             try:
                 scored = await self._vector_recall(spec, adaptive=True)
                 recall_strategy = "embedding_only"
-            except Exception as err:  # noqa: BLE001 —— 召回基建异常必须降级而非失败
+            except VectorUnavailable as err:
                 logger.warning("向量召回不可用，降级关键词召回：%s", err)
                 vector_failed = True
                 scored = []
 
         before = scored
-        if recall_strategy == "embedding_only" and scored:
+        if recall_strategy == "embedding_only" and scored and self._reranker is not None:
             # 二阶段精排；失败降级按向量分排序
             try:
                 scored = await self._rerank(spec, scored)
@@ -247,7 +253,7 @@ class CatalogSearchUseCase:
                 continue
             specific = [identifier for identifier in requested if "-S" in identifier]
             # 同一商品出现明确规格后，不能再因泛商品 ID 而回退默认规格。
-            selected = specific or [product.primary_available_sku().sku_id]
+            selected = specific or [self._recommended_sku(product, spec).sku_id]
             eligible_skus = []
             for sku_id in selected:
                 sku = product.find_sku(sku_id)
@@ -271,12 +277,120 @@ class CatalogSearchUseCase:
                 "filtered_out": rejected[:_FILTERED_OUT_LIMIT], "existence_checked": True}
 
     async def _execute_hybrid(self, spec: ProductSearchSpec) -> dict:
+        limit = max(self._recall_candidates, spec.top_k * 4)
+        diagnostics = {"lexical_weight": self._fusion_weights[0], "vector_weight": self._fusion_weights[1],
+                       "candidate_limit": limit}
+        rejected = []
+        if getattr(self._product_repo, "live_offers", False) is True:
+            lexical_hits, vector_hits = await self._live_candidates(spec, diagnostics, rejected)
+        else:
+            lexical_hits, vector_hits = await self._local_candidates(spec, diagnostics, rejected)
+        return await self._rank_hybrid(spec, diagnostics, rejected, lexical_hits, vector_hits)
+
+    async def _live_candidates(self, spec, diagnostics, rejected):
+        """先按目录召回，再批量核价。两路共享本次报价，过滤不足时按原排名补齐。"""
+        catalog = self._product_repo.catalog_entries()
+        permitted = {p.product_id: p for p in catalog if self._static_rejection(p, spec) is None}
+        diagnostics.update(filter_mode="catalog_then_offers", catalog_eligible=len(permitted))
+        limit = diagnostics["candidate_limit"]
+        quoted = {}
+
+        async def embed():
+            if permitted and self._embedder is not None and self._vector_index is not None:
+                try:
+                    return await self._embedder.embed(spec.normalized_query)
+                except Exception as exc:
+                    logger.warning("Hybrid 向量编码不可用：%s", type(exc).__name__)
+            return None
+
+        async def lexical():
+            ranking = bm25_rank(spec.normalized_query, catalog)
+            words = []
+            for score, product in ranking:
+                if product.product_id in permitted:
+                    words.append((score, product.product_id))
+                elif len(rejected) < _FILTERED_OUT_LIMIT:
+                    # 静态条件已经排除的商品没有核价，不可把种子价格当成当前报价。
+                    rejected.append({"product_id": product.product_id, "title": product.title,
+                                     "category": product.category, "reason": self._static_rejection(product, spec)})
+            return words
+
+        async def dense(n, remaining):
+            try:
+                filtered = getattr(self._vector_index, "search_filtered", None)
+                hits = await filtered(embedding, top_n=n, product_ids=remaining) if filtered else None
+                if hits is None:
+                    hits = await self._vector_index.search(embedding, top_n=n)
+                    return [(hit.score, hit.product_id) for hit in hits], False
+                return [(hit.score, hit.product_id) for hit in hits], True
+            except Exception as exc:
+                logger.warning("Hybrid 向量召回不可用：%s", type(exc).__name__)
+                return None, False
+
+        def eligible(ranking):
+            return [(score, quoted[pid]) for score, pid in ranking if quoted.get(pid)][:limit]
+
+        embedding, words = await asyncio.gather(embed(), lexical())
+        window = limit
+        vector = None
+        remaining = list(permitted)
+        need_vector = embedding is not None
+        need_words = True
+        word_window = []
+        filtered = False
+        while need_words or need_vector:
+            # 连续扩窗仍无合格报价，集中核价后仅用可售 ID 补召回，避免长尾逐页往返。
+            bulk_remaining = (need_vector and filtered and window >= _VECTOR_PAGE_LIMIT
+                              and not any(quoted.values()))
+            if need_vector and not bulk_remaining:
+                # 共享索引每次至多返回 256 条。支持白名单时剔除已查 ID 后继续翻页。
+                size = min(window, _VECTOR_PAGE_LIMIT)
+                page, filtered = await dense(size, remaining)
+                if filtered:
+                    page_ids = {pid for _, pid in page}
+                    unseen = [pid for pid in remaining if pid not in page_ids]
+                    need_vector = len(page) >= size and 0 < len(unseen) < len(remaining)
+                    allowed = set(remaining)
+                    vector = (vector or []) + [row for row in page if row[1] in allowed]
+                    remaining = unseen
+                else:
+                    vector = page
+                    need_vector = page is not None and len(page) >= size and size < min(_VECTOR_PAGE_LIMIT, len(catalog))
+            if bulk_remaining:
+                diagnostics["filter_mode"] = "remaining_offers_then_ids"
+                ids = [pid for pid in permitted if pid not in quoted]
+                word_window = words
+            else:
+                if need_words:
+                    word_window = words[:window]
+                ids = list(dict.fromkeys(pid for _, pid in word_window + (vector or [])
+                                         if pid in permitted and pid not in quoted))
+            if ids:
+                fresh = {p.product_id: p for p in await self._product_repo.find_by_ids(ids)}
+                for pid in ids:
+                    product = fresh.get(pid)
+                    reason = self._reject_reason(product, spec) if product else "offer_unavailable"
+                    quoted[pid] = None if reason else product
+                    if reason and len(rejected) < _FILTERED_OUT_LIMIT:
+                        rejected.append(self._to_rejected(product or permitted[pid], spec, reason))
+            if bulk_remaining:
+                remaining = [pid for pid in remaining if quoted[pid] is not None]
+                if remaining:
+                    vector, _ = await dense(limit, remaining)
+                need_vector = False
+            left = eligible(word_window)
+            right = eligible(vector) if vector is not None else None
+            need_words = len(left) < limit and len(word_window) < len(words)
+            need_vector = need_vector and len(right) < limit
+            window = min(len(catalog), window * 2)
+        diagnostics.update(quoted_products=len(quoted), eligible_products=sum(p is not None for p in quoted.values()))
+        return left, right
+
+    async def _local_candidates(self, spec, diagnostics, rejected):
         # 两路共享同一份权威目录快照；过滤资格不依赖向量库的陈旧价格或库存。
         products = await self._product_repo.list_all()
         permitted = [p.product_id for p in products if self._reject_reason(p, spec) is None]
-        diagnostics = {"filter_mode": "adaptive_post_filter", "eligible_products": len(permitted),
-                       "lexical_weight": self._fusion_weights[0], "vector_weight": self._fusion_weights[1],
-                       "candidate_limit": max(self._recall_candidates, spec.top_k * 4)}
+        diagnostics.update(filter_mode="adaptive_post_filter", eligible_products=len(permitted))
         async def lexical():
             return bm25_rank(spec.normalized_query, products)
         async def vector():
@@ -297,7 +411,6 @@ class CatalogSearchUseCase:
                 return None
         lexical_hits, vector_hits = await asyncio.gather(lexical(), vector())
         # 硬约束先于候选截断，BM25会扫描当前小目录的全部词项命中。
-        rejected = []
         def eligible(ranking):
             result = []
             for score, product in ranking:
@@ -307,8 +420,10 @@ class CatalogSearchUseCase:
                 elif len(rejected) < _FILTERED_OUT_LIMIT:
                     rejected.append(self._to_rejected(product, spec, reason))
             return result
-        lexical_hits = eligible(lexical_hits)[:diagnostics["candidate_limit"]]
-        vector_eligible = eligible(vector_hits or [])
+        return eligible(lexical_hits)[:diagnostics["candidate_limit"]], eligible(vector_hits) if vector_hits is not None else None
+
+    async def _rank_hybrid(self, spec, diagnostics, rejected, lexical_hits, vector_hits):
+        vector_eligible = vector_hits or []
         # 单路故障时保留健康侧，不让零权重把降级结果清空。
         weights = self._fusion_weights if vector_hits is not None else (1.0, 0.0)
         scored = reciprocal_rank_fusion(lexical_hits, vector_eligible, weights=weights)
@@ -335,7 +450,7 @@ class CatalogSearchUseCase:
                 logger.warning("Hybrid 重排不可用：%s", diagnostics["reranker_error"])
         deduped, seen = [], set()
         for score, product in scored:
-            key = product.canonical_product_id or product.product_id
+            key = self.group_key(product)
             if key not in seen:
                 seen.add(key)
                 deduped.append((score, product))
@@ -351,14 +466,39 @@ class CatalogSearchUseCase:
                        vector_failed=vector_hits is None and self._embedder is not None and self._vector_index is not None)
         return result
 
+    def group_key(self, product: Product):
+        """原始同款号保留给数据校验和追溯，发生冲突时仅按商品本身去重。"""
+        group = product.canonical_product_id
+        if not group or group in getattr(self._product_repo, "conflicting_groups", ()):
+            return ("product", product.product_id)
+        return ("group", product.category, group)
+
+    def _recommended_sku(self, product: Product, spec: ProductSearchSpec):
+        # 保留目录优先级，仅在默认规格不可售或超预算时换用首个合规规格。
+        available = [s for s in product.skus if s.offer_available and s.stock > 0]
+        for sku in available:
+            if self._within_price_cap(product, spec, primary=sku):
+                return sku
+        return available[0] if available else next(
+            (sku for sku in product.skus if sku.offer_available), product.primary_sku())
+
     def _reject_reason(self, product: Product, spec: ProductSearchSpec, primary=None) -> Optional[str]:
         """返回硬约束拒绝原因，None 表示通过。"""
         if (primary is not None and not primary.offer_available) or not any(sku.offer_available for sku in product.skus):
             return "offer_unavailable"
         if primary is not None and primary.stock <= 0:
             return "requested_sku_out_of_stock"
-        if not product.has_available_sku():
+        if not any(s.offer_available and s.stock > 0 for s in product.skus):
             return "out_of_stock"
+        reason = self._static_rejection(product, spec)
+        if reason:
+            return reason
+        if not self._within_price_cap(product, spec, primary=primary or self._recommended_sku(product, spec)):
+            return "over_price_cap"
+        return None
+
+    @staticmethod
+    def _static_rejection(product, spec):
         if spec.category and product.category != spec.category:
             return "category_mismatch"
         if set(product.material_tags) & set(spec.excluded_material_tags):
@@ -367,14 +507,12 @@ class CatalogSearchUseCase:
             return "material_required_missing"
         if spec.ship_to and spec.ship_to not in product.ships_to:
             return "ship_to_unavailable"
-        if not self._within_price_cap(product, spec, primary=primary):
-            return "over_price_cap"
         return None
 
     def _to_rejected(self, product: Product, spec: ProductSearchSpec, reason: str, primary=None) -> dict:
         if reason == "offer_unavailable":
             return {"product_id": product.product_id, "title": product.title, "category": product.category, "reason": reason}
-        primary_in_target = self._tariff.rates.convert((primary or product.primary_available_sku()).price, spec.target_currency)
+        primary_in_target = self._tariff.rates.convert((primary or self._recommended_sku(product, spec)).price, spec.target_currency)
         return {
             "product_id": product.product_id,
             "title": product.title,
@@ -393,11 +531,14 @@ class CatalogSearchUseCase:
     # ---- 一阶段：向量召回 ----
 
     async def _vector_recall(self, spec: ProductSearchSpec, adaptive: bool = False, embedding=None) -> list[tuple[float, Product]]:
-        if embedding is None:
-            embedding = await self._embedder.embed(spec.normalized_query)
         top_n = max(self._recall_candidates, spec.top_k*4) if adaptive else _RECALL_TOP_N
         while True:
-            vector_hits = await self._vector_index.search(embedding, top_n=top_n)
+            try:
+                if embedding is None:
+                    embedding = await self._embedder.embed(spec.normalized_query)
+                vector_hits = await self._vector_index.search(embedding, top_n=top_n)
+            except Exception as exc:
+                raise VectorUnavailable(type(exc).__name__) from exc
             products = await self._product_repo.find_by_ids([hit.product_id for hit in vector_hits])
             by_id = {product.product_id: product for product in products}
             scored = [(hit.score, by_id[hit.product_id]) for hit in vector_hits if hit.product_id in by_id]
@@ -459,7 +600,7 @@ class CatalogSearchUseCase:
     # ---- 商品卡组装（含到手价内联）----
 
     def _to_card(self, score: float, product: Product, spec: ProductSearchSpec, primary=None) -> ProductCard:
-        primary = primary or product.primary_available_sku()
+        primary = primary or self._recommended_sku(product, spec)
         media = product_media(product.product_id, product.title)
         primary_in_target = self._tariff.rates.convert(primary.price, spec.target_currency)
         landed_price: Optional[dict] = None

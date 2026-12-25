@@ -111,6 +111,7 @@ export interface SessionSummary {
   updatedAt: number;
   source?: "server" | "local";
   origin?: "automation";
+  linkedAutomation?: { name: string; revision: number };
 }
 
 export interface ToolApproval { id: string; tool: string; label: string; arguments: string | Record<string, unknown> }

@@ -20,7 +20,6 @@ SubAgent as Tool 的调度工具——MainAgent 调它意味着"派一个专家�
 """
 import logging
 import json
-import re
 import time
 from datetime import datetime, timezone
 from typing import Literal, Optional
@@ -35,6 +34,7 @@ from app.application.memory.preference_selector import (
     render_preference_hint,
 )
 from app.domain.buyer.preference import PreferenceStore
+from app.domain.catalog.product_search_spec import product_identifiers
 from app.infrastructure.context import CommerceContext
 from app.infrastructure.eventbus import TradeEventBus, observe_run_events
 from app.infrastructure.budget import get_budget, rule_fallback_text
@@ -133,7 +133,8 @@ def build_task_dispatch_tool(
         with observe_run_events(capture):
             reply = await worker.reply(inputs)
         output = reply.get_text_content() or ""
-        mentioned_ids = set(re.findall(r"\bP\d{4}(?:-S\d+)?\b", output))
+        verified_ids = {identifier.upper() for identifier in verified_ids if isinstance(identifier, str)}
+        mentioned_ids = set(product_identifiers(output))
         unknown = mentioned_ids - verified_ids
         # 下单专家可能只核对主任务传入的 SKU；这些标识仍须经过其真实业务工具核验。
         decision = {"agent": subagent_type, "status": "unverified" if unknown else "completed",

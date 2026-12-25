@@ -12,6 +12,14 @@ import math
 import re
 
 
+_IDENTIFIER = re.compile(r"(?<![A-Za-z0-9])P\d{4,}(?:-S\d+)?(?![A-Za-z0-9-])")
+
+
+def product_identifiers(text: str) -> list[str]:
+    """自然语言允许中文紧邻编号，保留首次出现顺序，不拆出更长编码的前缀。"""
+    return list(dict.fromkeys(_IDENTIFIER.findall(text.upper())))
+
+
 @dataclass(frozen=True)
 class ProductSearchSpec:
     normalized_query: str = ""

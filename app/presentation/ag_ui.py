@@ -5,13 +5,14 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-from typing import AsyncIterator, Callable
+from typing import AsyncIterator, Callable, Literal
 
 import anyio
 from ag_ui.core import BaseEvent, RunAgentInput
 from ag_ui.encoder import EventEncoder
 from fastapi import FastAPI, HTTPException, Request, Query
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.application.agents.ag_ui_adapter import AGUIRunAdapter
 from app.application.usecases.confirmation_service import ConfirmationService
@@ -19,12 +20,18 @@ from app.application.agents.orchestrator import MainAgentOrchestrator, SubmitInt
 from app.application.agents.selected_skill import SelectedSkill, SelectedSkillError
 from app.infrastructure.eventbus import observe_run_events
 from app.infrastructure.ag_ui_journal import JournalConflict, JournalForbidden, JournalNotFound
+from app.infrastructure.session_history import SessionHistory
 from app.presentation.ag_ui_runtime import AGUIRuntime
 from app.presentation.identity import require_buyer, require_session
 from app.infrastructure.capability_registry import CapabilityVersionChanged
 import json
 
 logger = logging.getLogger(__name__)
+
+
+class SessionRename(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=80, pattern=r"^[^\r\n\x00-\x1f]+$")
 
 
 def parse_intent(body: RunAgentInput) -> SubmitIntentInput:
@@ -191,6 +198,11 @@ def register_ag_ui_routes(
         intent = parse_intent(body)
         await require_buyer(request, intent.buyer_id)
         await require_session(request, intent.buyer_id, intent.shopping_session_id, create=True)
+        if get_runtime is not None:
+            try:
+                await SessionHistory(runtime().journal).require_visible(intent.buyer_id, intent.shopping_session_id)
+            except JournalNotFound as err:
+                raise translate(err) from err
         # 图像会话可在后续文字轮次继续引用私有图片，因此同样需要可信身份。
         if getattr(get_orchestrator(), "image_search", None) is not None:
             from app.presentation.media import require_image_identity
@@ -266,13 +278,48 @@ def register_ag_ui_routes(
     @api.get("/commerce/ag-ui/sessions")
     async def sessions(request: Request, buyer_id: str = Query(min_length=1)):
         await require_buyer(request, buyer_id)
-        return {"sessions": await runtime().journal.sessions(buyer_id)}
+        return await SessionHistory(runtime().journal).directory(buyer_id)
+
+    @api.patch("/commerce/ag-ui/sessions/{session_id}")
+    async def rename_session(session_id: str, body: SessionRename, request: Request, buyer_id: str = Query(min_length=1)):
+        await require_buyer(request, buyer_id)
+        await require_session(request, buyer_id, session_id)
+        try:
+            return await SessionHistory(runtime().journal).rename(buyer_id, session_id, body.title)
+        except (JournalConflict, JournalForbidden, JournalNotFound) as err:
+            raise translate(err) from err
+
+    @api.delete("/commerce/ag-ui/sessions/{session_id}")
+    async def delete_session(session_id: str, request: Request, buyer_id: str = Query(min_length=1),
+                             automation_action: Literal["pause", "renew"] | None = None,
+                             automation_revision: int | None = Query(default=None, ge=1)):
+        await require_buyer(request, buyer_id)
+        await require_session(request, buyer_id, session_id)
+        try:
+            if get_confirmations:
+                try:
+                    service = get_confirmations()
+                    limit = 100 if getattr(service, "remote", False) else 20
+                    pending = await service.list(buyer_id, session_id, limit=limit)
+                    confirmations = pending["confirmations"]
+                    if not isinstance(confirmations, list):
+                        raise ValueError("交易确认列表无效")
+                    blocked = any(c["status"] == "pending" and not c.get("expired") for c in confirmations)
+                except (ValueError, OSError, KeyError, TypeError) as err:
+                    raise HTTPException(503, "暂时无法核对交易确认状态，请稍后重试。") from err
+                if blocked:
+                    raise JournalConflict("请先处理本会话尚未完成的交易确认。")
+            return await SessionHistory(runtime().journal).delete(
+                buyer_id, session_id, action=automation_action, revision=automation_revision)
+        except (JournalConflict, JournalForbidden, JournalNotFound) as err:
+            raise translate(err) from err
 
     @api.get("/commerce/ag-ui/sessions/{session_id}")
     async def session(session_id: str, request: Request, buyer_id: str = Query(min_length=1)):
         await require_buyer(request, buyer_id)
         await require_session(request, buyer_id, session_id, create=False)
         try:
+            await SessionHistory(runtime().journal).require_visible(buyer_id, session_id)
             return await runtime().journal.session(session_id, buyer_id)
         except (JournalConflict, JournalForbidden, JournalNotFound) as err:
             raise translate(err) from err

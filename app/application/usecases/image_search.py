@@ -122,7 +122,7 @@ class ImageSearchService:
             product=refreshed[0] if refreshed else None
             if not product:
                 continue
-            canonical=product.canonical_product_id or product.product_id
+            canonical=self.catalog_search.group_key(product)
             if canonical in seen:
                 continue
             primary=product.find_sku(media["sku_id"]) if media["sku_id"] and not self.index.demo else next(
@@ -142,6 +142,6 @@ class ImageSearchService:
                 break
         for resource in ids:
             await self.store.get(resource,buyer,session)
-        base.update(total_candidates=len({p.canonical_product_id or p.product_id for _,p,_ in found.values()}),filtered_out=dict(rejected),elapsed_ms=round((time.monotonic()-started)*1000),
+        base.update(total_candidates=len({self.catalog_search.group_key(p) for _,p,_ in found.values()}),filtered_out=dict(rejected),elapsed_ms=round((time.monotonic()-started)*1000),
             reason=None if base["hits"] else "no_eligible_visual_match")
         return base

@@ -36,6 +36,7 @@ interface SavedSession {
 interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem?(key: string): void;
 }
 interface ClientOptions {
   url: string;
@@ -255,6 +256,7 @@ function displayMessages(
 function emptySnapshot(sessionId = newId()): CommerceSnapshot {
   return {
     sessionId,
+    shoppingForm: null,
     messages: [],
     products: [],
     productHistory: [],
@@ -411,6 +413,7 @@ export class CommerceClient {
     const entry: SavedSession = {
       id: this.snapshot.sessionId,
       title:
+        this.snapshot.history.find(item => item.id === this.snapshot.sessionId)?.title ??
         this.snapshot.messages
           .find((message) => message.role === "user")
           ?.content.slice(0, 32) ?? "选购记录",
@@ -424,13 +427,16 @@ export class CommerceClient {
       entry,
       ...this.sessions.filter((session) => session.id !== entry.id),
     ].slice(0, MAX_SESSIONS);
+    this.persistHistory();
+    this.saveActiveSession();
+    this.update({ history: this.history() });
+  }
+  private persistHistory() {
     try {
       this.options.storage?.setItem(STORAGE_KEY, JSON.stringify(this.sessions));
     } catch {
       /* 存储不可用时仍保留当前内存会话。 */
     }
-    this.saveActiveSession();
-    this.update({ history: this.history() });
   }
 
   submit = async (rawQuery: string, selectedSkill?: SelectedSkill, images: ChatAttachment[] = []): Promise<void> => {
@@ -677,6 +683,57 @@ export class CommerceClient {
 
   refreshHistory = (): Promise<void> => this.initialize(false);
 
+  private removeSessions(ids: Set<string>) {
+    this.serverHistory = this.serverHistory.filter(item => !ids.has(item.id));
+    this.sessions = this.sessions.filter(item => !ids.has(item.id));
+    this.persistHistory();
+    if (ids.has(this.snapshot.sessionId)) {
+      // reset/detach 会保存旧快照，删除时直接切换并使迟到的详情请求失效。
+      ++this.historyRevision;
+      this.restoreLatestSession = false;
+      const active = this.active;
+      this.active = undefined;
+      active?.agent.abortRun();
+      this.update({ ...emptySnapshot(), history: this.history() });
+      this.saveActiveSession();
+    } else {
+      this.update({ history: this.history() });
+    }
+  }
+
+  private async changeSession(id: string, method: "PATCH" | "DELETE", title?: string,
+                              automation?: { action: "pause" | "renew"; revision: number }) {
+    if (this.active && id === this.snapshot.sessionId) throw new Error("请先等待会话结束或停止运行。");
+    const item = this.snapshot.history.find(entry => entry.id === id);
+    if (!item) throw new Error("会话已不存在，请刷新后重试。");
+    // 首次发送后尚未刷新目录的会话也显示为本机来源，始终先尝试服务端。
+    try {
+      const params = automation ? `?automation_action=${automation.action}&automation_revision=${automation.revision}` : "";
+      const result = await this.workspaceRequest(`/ag-ui/sessions/${encodeURIComponent(id)}${params}`, method,
+        method === "PATCH" ? { title } : undefined);
+      if (result.id !== id || (method === "PATCH" ? result.title !== title : result.deleted !== true))
+        throw new Error("会话更新结果异常，请刷新后重试。");
+    } catch (error) {
+      if (item.source !== "local" || !(error instanceof Error && "status" in error && error.status === 404)) throw error;
+      const directory = await this.journalRequest("/sessions");
+      if (!Array.isArray(directory.sessions) || directory.sessions.some(entry => isRecord(entry) && entry.id === id)
+        || (Array.isArray(directory.deletedIds) && directory.deletedIds.includes(id))) throw error;
+    }
+    ++this.directoryRevision;
+    if (method === "DELETE") {
+      this.removeSessions(new Set([id]));
+    } else if (title) {
+      this.serverHistory = this.serverHistory.map(entry => entry.id === id ? { ...entry, title } : entry);
+      this.sessions = this.sessions.map(entry => entry.id === id ? { ...entry, title } : entry);
+      this.persistHistory();
+      this.update({ history: this.history() });
+    }
+  }
+
+  renameSession = (id: string, title: string) => this.changeSession(id, "PATCH", title.trim());
+  deleteSession = (id: string, automation?: { action: "pause" | "renew"; revision: number }) =>
+    this.changeSession(id, "DELETE", undefined, automation);
+
   initialize = async (restoreSession = true): Promise<void> => {
     if (!/\/ag-ui\/run\/?$/.test(this.options.url)) return;
     const revision = ++this.directoryRevision;
@@ -694,12 +751,19 @@ export class CommerceClient {
         : this.serverHistory.filter(item => item.origin === "automation").map(item => item.id));
       this.serverHistory = Array.isArray(data.sessions) ? data.sessions.filter(isRecord).flatMap((item) =>
         typeof item.id === "string" && typeof item.title === "string" && typeof item.updatedAt === "number"
-          ? [{ id: item.id, title: item.title, updatedAt: item.updatedAt, source: "server" as const, ...(automated.has(item.id) ? { origin: "automation" as const } : {}) }] : []) : [];
+          ? [{ id: item.id, title: item.title, updatedAt: item.updatedAt, source: "server" as const,
+            ...(automated.has(item.id) ? { origin: "automation" as const } : {}),
+            ...(isRecord(item.linkedAutomation) && typeof item.linkedAutomation.name === "string" &&
+              typeof item.linkedAutomation.revision === "number" ? { linkedAutomation: {
+                name: item.linkedAutomation.name, revision: item.linkedAutomation.revision,
+              }} : {}) }] : []) : [];
+      const deleted = new Set(Array.isArray(data.deletedIds) ? data.deletedIds.filter((id): id is string => typeof id === "string") : []);
+      if (deleted.has(this.snapshot.sessionId) || this.sessions.some(item => deleted.has(item.id))) this.removeSessions(deleted);
       this.update({ history: this.history(), historyError: null });
       if (!restoreSession || historyRevision !== this.historyRevision) return;
       const form = isRecord(formData?.form) ? formData.form : null;
       const latestHistoryTime = Math.max(0,...this.serverHistory.map(item=>item.updatedAt));
-      const restoreForm = form && typeof form.session_id==="string" && typeof form.created_at==="number"
+      const restoreForm = form && typeof form.session_id==="string" && !deleted.has(form.session_id) && typeof form.created_at==="number"
         && (form.session_id===this.snapshot.sessionId || (this.restoreLatestSession && !this.serverHistory.some(item=>item.id===this.snapshot.sessionId) && form.created_at>latestHistoryTime));
       if (restoreForm && !this.active) {
         this.restoreLatestSession=false;
@@ -952,12 +1016,29 @@ export class CommerceClient {
       sessionId = this.snapshot.sessionId;
     const preparing=path.endsWith("/orders")||path.endsWith("/cancel");
     const requestKey=JSON.stringify([this.buyerId,sessionId,path,body]);
-    const requestId=preparing?(this.prepareRequestIds.get(requestKey)??newId()):undefined;
-    if(requestId)this.prepareRequestIds.set(requestKey,requestId);
     this.mutationId = mutationId;
     ++this.confirmationRevision;
     this.update({ confirmationBusy: true, confirmationError: null });
     try {
+      let requestId: string | undefined;
+      let pendingKey: string | undefined;
+      const storage = this.options.storage;
+      if (preparing) {
+        requestId = this.prepareRequestIds.get(requestKey) ?? newId();
+        // 刷新或重启后继续同一笔意向。收货地址和订单正文不写入本机存储。
+        if (storage?.removeItem && crypto.subtle) {
+          try {
+            const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(requestKey));
+            pendingKey = "globex.prepare." + Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
+            const prior = storage.getItem(pendingKey);
+            if (prior && /^[0-9a-f-]{36}$/i.test(prior)) requestId = prior;
+            storage.setItem(pendingKey, requestId);
+          } catch { /* 存储受限仍保留本页的重试标识。 */ }
+        }
+        if (sessionId !== this.snapshot.sessionId) return false;
+        this.saveActiveSession();
+        this.prepareRequestIds.set(requestKey, requestId);
+      }
       const data = await this.confirmationRequest(path, {
         ...body,
         buyer_id: this.buyerId,
@@ -973,7 +1054,12 @@ export class CommerceClient {
         confirmations: mergeConfirmations(this.snapshot.confirmations, next),
       });
       this.save();
-      if(requestId)this.prepareRequestIds.delete(requestKey);
+      if (requestId) {
+        this.prepareRequestIds.delete(requestKey);
+        try {
+          if (pendingKey && storage?.getItem(pendingKey) === requestId) storage.removeItem?.(pendingKey);
+        } catch { /* 已收到权威确认，不因缓存清理失败改报下单失败。 */ }
+      }
       return true;
     } catch (error) {
       if (sessionId === this.snapshot.sessionId)

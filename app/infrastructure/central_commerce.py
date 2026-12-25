@@ -6,7 +6,9 @@ from dataclasses import asdict
 import hashlib
 import json
 import logging
+from pathlib import Path
 import uuid
+import aiosqlite
 
 from commerce.sdk import AsyncClient as SDKClient, CommerceError as SDKError
 
@@ -41,28 +43,58 @@ class CommerceClient:
         await self._sdk.aclose()
 
 
+class PendingPreparations:
+    """仅保存未收到回执的动作指纹和随机请求号，不保存地址或交易正文。"""
+
+    def __init__(self, path: Path):
+        self.path = path
+
+    async def claim(self, key: str) -> str:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        async with aiosqlite.connect(self.path, timeout=10) as db:
+            await db.execute("BEGIN IMMEDIATE")
+            await db.execute("CREATE TABLE IF NOT EXISTS pending_preparations "
+                             "(fingerprint TEXT PRIMARY KEY, request_id TEXT NOT NULL)")
+            await db.execute("INSERT OR IGNORE INTO pending_preparations VALUES (?,?)",
+                             (key, "globex-" + uuid.uuid4().hex))
+            async with db.execute("SELECT request_id FROM pending_preparations WHERE fingerprint=?", (key,)) as cur:
+                request_id, = await cur.fetchone()
+            await db.commit()
+            return request_id
+
+    async def release(self, key: str, request_id: str):
+        async with aiosqlite.connect(self.path, timeout=10) as db:
+            # 迟到的旧请求不能清除下一次主动购买的请求号。
+            await db.execute("DELETE FROM pending_preparations WHERE fingerprint=? AND request_id=?", (key, request_id))
+            await db.commit()
+
+
 class RemoteConfirmationService:
     remote = True
 
-    def __init__(self, client: CommerceClient, *, bus=None):
+    def __init__(self, client: CommerceClient, *, bus=None, pending_path: Path | None = None):
         self.client, self._bus = client, bus
+        self._store = PendingPreparations(pending_path) if pending_path else None
         self._pending: dict[str, str] = {}
 
-    def _request_id(self, op, buyer, session, params, supplied=None):
-        if supplied is not None:
-            if not isinstance(supplied, str) or not 1 <= len(supplied.strip()) <= 128:
-                raise ValueError("请求标识无效")
-            return supplied
-        key = hashlib.sha256(json.dumps([op, buyer, session, params], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-        # 结果未知时保留原键；同一进程重试不能生成第二项交易动作。
-        return self._pending.setdefault(key, "globex-" + uuid.uuid4().hex)
-
     async def _prepare(self, op, buyer, session, params, request_id=None):
-        params = dict(params)
-        params["request_id"] = self._request_id(op, buyer, session, params, request_id)
-        result = await self.client.rpc(op, buyer, session, params)
-        if request_id is None:
-            self._pending = {key: value for key, value in self._pending.items() if value != params["request_id"]}
+        key = None
+        if request_id is not None:
+            if not isinstance(request_id, str) or not 1 <= len(request_id.strip()) <= 128:
+                raise ValueError("请求标识无效")
+        else:
+            key = hashlib.sha256(json.dumps([op, buyer, session, params], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+            request_id = (await self._store.claim(key) if self._store else
+                          self._pending.setdefault(key, "globex-" + uuid.uuid4().hex))
+        result = await self.client.rpc(op, buyer, session, {**params, "request_id": request_id})
+        if key is not None:
+            confirmation = result.get("confirmation")
+            if not isinstance(confirmation, dict) or not confirmation.get("confirmation_id"):
+                raise CommerceError("COMMERCE_INVALID_RESPONSE", "确认回执不完整，请使用同一请求重试", 502)
+            if self._store:
+                await self._store.release(key, request_id)
+            elif self._pending.get(key) == request_id:
+                self._pending.pop(key)
         self._publish(session, "confirmation.required", result)
         return result
 
@@ -135,4 +167,6 @@ class RemoteTradeStore:
 
 def build_trade_services(settings, bus):
     client = CommerceClient(settings.commerce_service_url, settings.commerce_buyer_token)
-    return RemoteTradeStore(client), RemoteConfirmationService(client, bus=bus)
+    data_dir = getattr(settings, "data_dir", None)
+    return RemoteTradeStore(client), RemoteConfirmationService(
+        client, bus=bus, pending_path=Path(data_dir) / "pending_preparations.db" if data_dir else None)

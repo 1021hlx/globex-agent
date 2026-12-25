@@ -260,6 +260,44 @@ async def test_runtime_history_and_restart_reconcile(real_time_service, mode):
     )
 
 
+@pytest.mark.parametrize("action", ["pause", "renew"])
+async def test_delete_merged_history_requires_choice_and_rotates_session(real_time_service, action):
+    from app.infrastructure.session_history import SessionHistory
+    service, histories = real_time_service
+    store = service.store
+    history = SessionHistory(service.runtime.journal)
+    task = await service.save("b", definition(), "save")
+    first = await store.manual(task["id"], "b", "one", 1)
+    await service.execute(await store.claim("w"))
+    await asyncio.gather(*(r.task for r in service.runtime.running.values()))
+    await store.reconcile()
+    old = first["session_id"]
+    summary = (await history.directory("b"))["sessions"][0]
+    assert summary["linkedAutomation"] == {"name":"每周选购", "revision":1}
+    with pytest.raises(JournalConflict):
+        await history.delete("b", old)
+    with pytest.raises(JournalConflict):
+        await history.delete("b", old, action=action, revision=2)
+    assert (await store.get(task["id"], "b"))["revision"] == 1
+    await history.delete("b", old, action=action, revision=1)
+    with pytest.raises(JournalConflict, match="会话已删除"):
+        await service.runtime.journal.reserve(
+            {"threadId": old, "runId": "late-run", "messages": [{"content": "延迟任务"}]}, "b", "worker")
+    updated = await store.get(task["id"], "b")
+    assert updated["session_id"] != old
+    assert updated["status"] == ("paused" if action == "pause" else "active")
+    if action == "pause":
+        updated = await store.action(task["id"], "b", "resume", updated["revision"], "resume")
+    second = await store.manual(task["id"], "b", "two", updated["revision"])
+    await service.execute(await store.claim("w"))
+    await asyncio.gather(*(r.task for r in service.runtime.running.values()))
+    await store.reconcile()
+    directory = await history.directory("b")
+    assert directory["deletedIds"] == [old]
+    assert [row["id"] for row in directory["sessions"]] == [second["session_id"]]
+    assert len(histories) == 2
+
+
 async def test_edit_between_claim_and_reserve_cannot_start(real_time_service):
     s, histories = real_time_service
     a = await s.save("b", definition(), "save")

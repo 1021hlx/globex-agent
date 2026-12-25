@@ -2,6 +2,7 @@ import Automations from "./components/Automations";
 import ModelPicker from "./components/ModelPicker";
 import ExtensionsWorkspace from "./components/ExtensionsWorkspace";
 import HistorySearch from "./components/HistorySearch";
+import HistoryActions from "./components/HistoryActions";
 import ContextWorkspace, { useContextWorkspace } from "./components/ContextWorkspace";
 import ShoppingForm from "./components/ShoppingForm";
 import { ToolApprovalCards } from "./components/ToolApprovalCards";
@@ -10,6 +11,7 @@ import { useCommerceAgent } from "./hooks/useCommerceAgent";
 import { useVoiceInput } from "./hooks/useVoiceInput";
 import { VoiceInputButton, VoiceInputPreview } from "./components/VoiceInput";
 import { readProducts } from "./lib/commerceClient";
+import { recommendationIntent, shouldFoldRecommendations } from "./lib/recommendations";
 import type { ProductCard, PublishedSkill } from "./types";
 import Icon from "./components/Icon";
 import ConversationTurns from "./components/ConversationTurns";
@@ -160,11 +162,19 @@ export default function App() {
   const loadToolProducts = useCallback((runId: string, toolCallId: string) =>
     agent.workspaceRequest(`/ag-ui/runs/${encodeURIComponent(runId)}/tools/${encodeURIComponent(toolCallId)}/products`),
   [agent.workspaceRequest]);
-  const hasConversation = agent.messages.length > 0 || !!shoppingForm;
+  const hasConversation = agent.messages.length > 0 || !!shoppingForm || agent.confirmations.length > 0;
+  const orderKey = JSON.stringify([agent.sessionId, ...agent.confirmations
+    .filter(c => c.action === "create").map(c => c.confirmation_id + ":" + c.status).sort()]);
+  const [browsingAfterOrder, setBrowsingAfterOrder] = useState<string | null>(null);
+  const foldResults = shouldFoldRecommendations(agent.messages, agent.confirmations, browsingAfterOrder === orderKey);
+  const [revealedTurn, setRevealedTurn] = useState<string | null>(null);
+  const turnKey = JSON.stringify([orderKey, lastUser?.id]);
+  const hiddenResults = foldResults && revealedTurn !== turnKey;
+  const showProducts = !hiddenResults && agent.products.length > 0;
   const productBatchKey = `${agent.sessionId}:${agent.products.map(product => product.product_id).join(",")}`;
   useEffect(() => {
-    setMobileShoppingPanel(agent.products.length ? "products" : "conversation");
-  }, [productBatchKey]);
+    setMobileShoppingPanel(showProducts ? "products" : "conversation");
+  }, [productBatchKey, showProducts]);
   useEffect(() => {
     const composer = composerRef.current;
     if (!composer) return;
@@ -193,6 +203,8 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
   useEffect(() => {
+    setRevealedTurn(null);
+    setBrowsingAfterOrder(null);
     setCompared([]);
     setSelectedSkill(null);
     setPlanPickerOpen(false);
@@ -278,6 +290,8 @@ export default function App() {
         setShowCompare(false);
         autoScroll.current = true;
         if (images.length) imageDraft.clearSent();
+        const intent = recommendationIntent(request);
+        if (intent) setBrowsingAfterOrder(intent === "browse" ? orderKey : null);
         void agent.submit(request, selected, images);
       }, (request) => {
         setView("shopping");
@@ -289,7 +303,7 @@ export default function App() {
         inputRef.current?.focus();
       });
     },
-    [agent.submit, agent.refreshSkills, busy, voice.isBlocking, voice.cancel],
+    [agent.submit, agent.refreshSkills, busy, voice.isBlocking, voice.cancel, orderKey],
   );
   const chooseSkill = (skill: PublishedSkill, draft = input) => {
     if (busy) return;
@@ -442,20 +456,24 @@ export default function App() {
         </nav>
         <div className="nav-label"><span>最近选购</span><span>{agent.history.length.toString().padStart(2, "0")}</span></div>
         <div className="sidebar-history">
-        {agent.history.map((item) => (
-          <button
-            className={`history-short ${view === "shopping" && item.id === agent.sessionId ? "current" : ""}`}
-            aria-current={view === "shopping" && item.id === agent.sessionId ? "page" : undefined}
-            key={item.id}
-            onClick={() => openSession(item.id)}
-            disabled={busy}
-            title={item.title}
-          >
-            <Icon name="chat" /><span>{item.title}</span>
-            {item.origin === "automation" && <span className="session-automation-mark" title="自动化会话" aria-label="自动化会话"><Icon name="clock" /></span>}
-          </button>
-        ))}
-        {!agent.history.length && <p className="sidebar-empty">第一段选购，等你开启。</p>}
+          {agent.history.map((item) => (
+            <div key={item.id} className="history-row">
+              <button
+                className={`history-short ${view === "shopping" && item.id === agent.sessionId ? "current" : ""}`}
+                aria-current={view === "shopping" && item.id === agent.sessionId ? "page" : undefined}
+                onClick={() => openSession(item.id)}
+                disabled={busy}
+                title={item.title}
+              >
+                <Icon name="chat" /><span>{item.title}</span>
+                {item.origin === "automation" && <span className="session-automation-mark" title="自动化会话" aria-label="自动化会话"><Icon name="clock" /></span>}
+              </button>
+              <HistoryActions item={item} disabled={busy || agent.confirmationBusy}
+                onDialog={() => setMobileNavOpen(false)}
+                onRename={agent.renameSession} onDelete={agent.deleteSession} />
+            </div>
+          ))}
+          {!agent.history.length && <p className="sidebar-empty">第一段选购，等你开启。</p>}
         </div>
         <div className="sidebar-bottom">
           <div className="sidebar-note"><span className="sidebar-note-icon"><Icon name="spark" /></span><div><strong>让选择，轻一点。</strong><p>找好物，也找到自己的偏好。</p></div></div>
@@ -489,7 +507,7 @@ export default function App() {
           </header>
           {view === "catalog" && <ProductCatalog request={agent.workspaceRequest} onDetail={setDetail} />}
           {view === "evaluations" && <EvaluationWorkspace initialTrace={traceTarget} />}
-          {view === "shopping" && agent.products.length > 0 && <nav className="mobile-shopping-tabs" aria-label="选购内容切换">
+          {view === "shopping" && showProducts && <nav className="mobile-shopping-tabs" aria-label="选购内容切换">
             <button aria-pressed={mobileShoppingPanel === "products"} onClick={() => { setMobileShoppingPanel("products"); window.scrollTo({ top: 0 }); }}><Icon name="bag" />找到的好物 <span>{agent.products.length}</span></button>
             <button aria-pressed={mobileShoppingPanel === "conversation"} onClick={() => { setMobileShoppingPanel("conversation"); autoScroll.current = false; window.scrollTo({ top: 0 }); }}><Icon name="chat" />选购对话</button>
           </nav>}
@@ -581,7 +599,13 @@ export default function App() {
                   onRefresh={agent.refreshConfirmations}
                 />
               )}
-              {agent.products.length > 0 && (
+              {foldResults && agent.products.length > 0 && (
+                <button className="suggestion" aria-expanded={showProducts}
+                  onClick={() => setRevealedTurn(showProducts ? null : turnKey)}>
+                  {showProducts ? "收起商品" : "查看本轮商品"}
+                </button>
+              )}
+              {showProducts && (
                 <section className="search-results" aria-label="商品搜索结果">
                   <div className="results-heading">
                     <div className="results-label">
@@ -610,7 +634,7 @@ export default function App() {
                 </section>
               )}
               <div className="mobile-conversation-secondary"><ProductHistory batches={agent.productHistory}/></div>
-              {!busy &&
+              {!hiddenResults && !busy &&
                 agent.searchCompleted &&
                 !agent.products.length &&
                 !agent.error && (
@@ -637,7 +661,7 @@ export default function App() {
                     </button>
                   </section>
                 )}
-              {agentRunning && !agent.products.length && (
+              {!hiddenResults && agentRunning && !agent.products.length && (
                 <div
                   className="product-grid loading-results"
                   aria-label="正在查找商品"
@@ -647,7 +671,7 @@ export default function App() {
                   <div className="loading-card" />
                 </div>
               )}
-              {agent.messages.length > 0 && (
+              {!hiddenResults && agent.messages.length > 0 && (
                 <div className="suggestions mobile-conversation-secondary">
                   <button
                     className="suggestion"
@@ -845,7 +869,10 @@ export default function App() {
       {showCompare && compared.length >= 2 && (
         <ProductComparison
           products={compared}
-          onClose={() => setShowCompare(false)}
+          onClose={() => {
+            setShowCompare(false);
+            setCompared([]);
+          }}
         />
       )}
       <div className={`toast ${toast ? "visible" : ""}`} role="status">
