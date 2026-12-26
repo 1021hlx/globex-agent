@@ -83,6 +83,12 @@ def build_app() -> FastAPI:
         application.state.metrics_reader_buyers = getattr(getattr(c, "settings", None), "metrics_reader_buyers", ())
         state["connections"] = ConnectionManager(c.bus)
         await c.startup()
+        if os.getenv("GLOBEX_TEACHING_HTTP") == "1" and getattr(c, "ag_ui_runtime", None):
+            from app.infrastructure.turn_diagnostics import TurnWindow
+            from app.infrastructure.resource_snapshot import ResourceHistory
+            c.ag_ui_runtime.diagnostics = TurnWindow()
+            application.state.teaching_runtime = c.ag_ui_runtime
+            application.state.resource_history = ResourceHistory()
         extension_service = getattr(getattr(getattr(getattr(c, 'orchestrator', None), '_sessions', None), '_main_factory', None), 'extension_service', None)
         if extension_service is not None:
             await extension_service.start()

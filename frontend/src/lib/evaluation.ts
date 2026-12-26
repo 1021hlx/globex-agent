@@ -31,7 +31,8 @@ function identity(raw: unknown) {
 
 function sample(raw: unknown) {
   const u = fields(raw);
-  return { kind: tag(u.kind), input: count(u.input_tokens), output: count(u.output_tokens), ms: count(u.elapsed_ms) };
+  return { kind: tag(u.kind), input: count(u.input_tokens), output: count(u.output_tokens),
+    cost: count(fields(u.prompt_cache).reported_cost), ms: count(u.elapsed_ms) };
 }
 
 export async function readReport(key: string, read: ReadEvidence) {
@@ -75,10 +76,43 @@ export async function readReport(key: string, read: ReadEvidence) {
   });
   const active = header.status === "running" ? await json("active.json") : null;
   const expected = cases.size * strategies.length * repeats;
+  const complete = rows.length === expected && summary.matrix_complete === true;
+  const pricing = fields(m.pricing);
+  const currency = pricing.verified === true && pricing.source && pricing.verified_at &&
+    typeof pricing.currency === "string" && /^[A-Z]{3}$/.test(pricing.currency) ? pricing.currency : null;
+  const performance = strategies.map(strategy => {
+    const group = rows.filter(row => row.strategy === strategy);
+    const totals = fields(fields(summary.strategies)[strategy]);
+    const passed = group.filter(row => row.passed === true).length;
+    const usage = group.flatMap(row => row.usage);
+    const calls = usage.length;
+    const known = usage.filter(u => u.input !== null && u.output !== null).length;
+    const finished = complete && header.status === "completed" && group.length > 0 &&
+      group.every(row => row.passed !== null);
+    const consistent = finished && totals.coverage_complete === true &&
+      totals.runs === group.length && totals.passed === passed && totals.physical_model_calls === calls;
+    function total(field: string, samples: (number | null)[]) {
+      const measure = fields(totals[field]);
+      if (!consistent || !calls || group.some(row => !row.usage.length) ||
+          measure.unknown !== 0 || measure.known !== calls || samples.includes(null)) return null;
+      const reported = count(measure.total);
+      const sum = samples.reduce<number>((n,v) => n + Number(v), 0);
+      // 浮点金额累加顺序可能不同。账本与汇总不符时不展示总计。
+      return reported !== null && Number.isFinite(sum) &&
+        Math.abs(reported - sum) <= Math.max(reported, sum) * 1e-10 ? reported : null;
+    }
+    const cost = currency ? total("reported_cost", usage.map(u => u.cost)) : null;
+    const tokens = total("total_tokens", usage.map(u =>
+      u.input === null || u.output === null ? null : u.input + u.output));
+    return { strategy, passed, runs: group.length, successRate: finished ? passed / group.length : null,
+      calls, known, tokens,
+      p95: consistent ? count(totals.scenario_p95_ms) : null, currency,
+      costPerSuccess: cost !== null && passed > 0 ? cost / passed : null };
+  });
   return {
-    ...header, strategies, expected, rows, gates, error: tag(m.error),
+    ...header, strategies, expected, rows, gates, performance, error: tag(m.error),
     active: active ? identity(active) : null,
-    complete: rows.length === expected && summary.matrix_complete === true,
+    complete,
     sources: (cross ? list(m.comparison_sources) : [fields(m.source).sha256]).map(digest),
     contracts: { passed: flag(contracts.passed), ok: count(contracts.passed_count),
       total: count(contracts.tests), skipped: count(contracts.skipped) },

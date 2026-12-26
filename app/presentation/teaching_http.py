@@ -14,6 +14,7 @@ QUIET_READS = frozenset({
     "/commerce/ag-ui/sessions", "/commerce/automations/session-origins",
     "/commerce/favorites", "/commerce/evaluation-traces",
     "/commerce/evaluation-quality/searches", "/commerce/evaluation-quality/cases",
+    "/commerce/evaluation-quality/diagnostics",
 })
 
 

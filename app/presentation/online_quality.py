@@ -60,6 +60,15 @@ def sync_quality(data, save, manual=False):
         data["local_error"] = True
 
 
+@router.get("/diagnostics")
+def diagnostics(request: Request):
+    runtime = getattr(request.app.state, "teaching_runtime", None)
+    if runtime is None or runtime.diagnostics is None:
+        raise HTTPException(503, "教学运行观测尚未就绪。")
+    return reply(window=runtime.diagnostics.snapshot(),
+                 history=request.app.state.resource_history.sample(runtime))
+
+
 @router.get("/searches")
 def searches(day: date, page: int = 0):
     if not 0 <= page <= 1000000 or day == date.max:

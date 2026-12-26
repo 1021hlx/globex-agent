@@ -13,6 +13,7 @@ import aiosqlite
 from commerce.sdk import AsyncClient as SDKClient, CommerceError as SDKError
 
 from app.domain.order.ports.trade_store import TradeStoreError
+from app.infrastructure.turn_diagnostics import current_turn
 
 
 class CommerceError(TradeStoreError):
@@ -147,15 +148,27 @@ class RemoteTradeStore:
         return await self.client.rpc("get_inventory", "catalog", params={"sku_ids": sku_ids})
 
     async def get_offers(self, items):
+        async def request(batch):
+            turn = current_turn.get()
+            if turn:
+                turn.batch(batch)
+            try:
+                response = await self.client.rpc("offers", "catalog", params={"items": batch})
+                if not isinstance(response.get("items"), list):
+                    raise CommerceError("COMMERCE_INVALID_RESPONSE", "交易中心报价列表无效")
+                return response["items"]
+            except Exception:
+                if turn and not turn.closed:
+                    turn.quote_errors += 1
+                raise
+
         batches = [items[index:index + 200] for index in range(0, len(items), 200)]
         result = []
         # 有界并发，避免全目录启动时逐条读取或无限并发。
         for offset in range(0, len(batches), 4):
-            replies = await asyncio.gather(*[self.client.rpc("offers", "catalog", params={"items": batch}) for batch in batches[offset:offset + 4]])
+            replies = await asyncio.gather(*(request(batch) for batch in batches[offset:offset + 4]))
             for reply in replies:
-                if not isinstance(reply.get("items"), list):
-                    raise CommerceError("COMMERCE_INVALID_RESPONSE", "交易中心报价列表无效")
-                result.extend(reply["items"])
+                result.extend(reply)
         return result
 
     async def get_order(self, order_id, *, buyer_id):

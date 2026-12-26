@@ -3,6 +3,7 @@ import { folderReports, teachingReports, type CaseRow, type EvaluationRun, type 
 import Icon from "./Icon";
 import OnlineTraces from "./OnlineTraces";
 import { QualityDashboard } from "./OnlineQuality";
+import RunDiagnostics, { StrategySummary } from "./RunDiagnostics";
 import type { EvidenceMatch } from "../lib/evaluation";
 import "./evaluationWorkspace.css";
 
@@ -76,11 +77,12 @@ export default function EvaluationWorkspace({ initialSource = defaultSource, ini
   return <section className="eval-workspace" aria-label="评测中心">
     {import.meta.env.DEV && <div className="ev-modes">
       <button aria-pressed={online === null} onClick={() => setOnline(null)}>评测报告</button>
-      <button aria-pressed={online !== null && !quality} onClick={() => setOnline("")}>在线对话 · Langfuse</button>
+      <button aria-pressed={online !== null && !quality && online !== "diagnostics"} onClick={() => setOnline("")}>在线对话 · Langfuse</button>
+      <button className="diag-mode" aria-pressed={online === "diagnostics"} onClick={() => setOnline("diagnostics")}>运行观测</button>
       <button aria-pressed={online === "searches"} onClick={() => setOnline("searches")}>检索分析</button>
       <button aria-pressed={online === "cases"} onClick={() => setOnline("cases")}>Bad Case 库</button>
     </div>}
-    {quality ? <QualityDashboard key={quality} mode={quality} openTrace={setOnline}/> :
+    {online === "diagnostics" ? <RunDiagnostics/> : quality ? <QualityDashboard key={quality} mode={quality} openTrace={setOnline}/> :
       online !== null && <OnlineTraces key={online} initialTrace={online} locate={locate} openCases={()=>setOnline("cases")} />}
     <div hidden={online !== null}>
     {returnTrace && <p><button onClick={()=>setOnline(returnTrace)}>← 返回在线对话</button>　{evidence?.exact ? "Trace ID 一致" : "同工具回归参考 · 与线上对话分开评估"}</p>}
@@ -159,6 +161,7 @@ function RunDetail({ run, source, revision, inspect, evidence }: { run: Evaluati
       <div className="ev-stages">{summary.map(([name, value, state], i) => <div key={name}>
         <span>0{i + 1}　{name}</span><strong className={tone(state)}>{value}</strong>
       </div>)}</div>
+      <StrategySummary run={run}/>
       {run.active && <p>正在执行 {run.active.id} · {run.active.strategy} · 第 {run.active.repetition + 1} 次</p>}
       {run.error && <p className="ev-warning">{run.error === "contract_checks_failed" ? "安全契约未通过，请查看 contracts.xml 和 contracts.log。" : run.error}
         {!!contracts.skipped && " 跳过 " + contracts.skipped + " 项。"}</p>}

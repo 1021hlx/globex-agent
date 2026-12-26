@@ -15,6 +15,7 @@ from app.application.agents.orchestrator import SubmitIntentInput
 from app.infrastructure.ag_ui_journal import AGUIJournal, JournalLeaseLost
 from app.infrastructure.eventbus import observe_run_events
 from app.infrastructure.learning_context import learning_scope
+from app.infrastructure.turn_diagnostics import Turn, TurnWindow, current_turn
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,7 @@ class AGUIRuntime:
         self.journal, self.orchestrator, self.confirmations = journal, orchestrator, confirmations
         self.lease_seconds, self.heartbeat_seconds = lease_seconds, heartbeat_seconds
         self.running: dict[str, Running] = {}
+        self.diagnostics: TurnWindow | None = None
 
     async def startup(self):
         await self.journal.initialize()
@@ -131,11 +133,21 @@ class AGUIRuntime:
         writer = asyncio.create_task(write_events())
         lease_task = asyncio.create_task(heartbeat())
         adapter.start()
+        window = self.diagnostics
+        turn = Turn() if window is not None else None
+        terminal = "error"
+
         def on_trade_event(event):
             if event.type == "usage.summary":
                 from ag_ui.core import CustomEvent
                 queue.put_nowait(CustomEvent(name="usage.summary", value=event.payload))
+            previous = adapter.state.get("products")
             adapter.on_trade_event(event)
+            if turn and event.shopping_session_id == body.thread_id:
+                cards = adapter.state.get("products")
+                turn.event(event.type, event.payload, cards if cards is not previous else None)
+
+        token = current_turn.set(turn)
         try:
             if self.confirmations is not None:
                 saved = await self.confirmations.list(intent.buyer_id, intent.shopping_session_id)
@@ -152,19 +164,26 @@ class AGUIRuntime:
                 adapter.fail(result.error if getattr(result,"error_code",None) in {"SESSION_VERSION_CHANGED","CONTEXT_CAPACITY_EXCEEDED","MODEL_RESPONSE_INCOMPLETE"} else adapter.error or "本轮服务暂时未能完成请求，请重试。", code=getattr(result,"error_code",None))
             else:
                 adapter.finish(result.final_text)
+                terminal = adapter.state["status"]
         except asyncio.CancelledError:
+            if entry.reason == "stop":
+                terminal = "cancelled"
             adapter.fail("本轮已明确停止" if entry.reason == "stop" else "服务重启或执行中断，已保存的内容仍可恢复。",
                          cancelled=entry.reason == "stop", code=None if entry.reason == "stop" else "SERVER_RESTART")
         except Exception:
             logger.exception("AG-UI 运行失败：%s", body.run_id)
             adapter.fail("本轮服务暂时未能完成请求，请重试。")
         finally:
+            current_turn.reset(token)
             lease_task.cancel()
             await asyncio.gather(lease_task, return_exceptions=True)
             queue.put_nowait(None)
             try:
                 await writer
             except Exception:
+                terminal = "error"
                 logger.exception("AG-UI 日志写入失败，等待持久租约过期后标记中断：%s", body.run_id)
             entry.valid = False
             self.running.pop(body.run_id, None)
+            if turn and window is not None:
+                window.finish(turn, terminal)
