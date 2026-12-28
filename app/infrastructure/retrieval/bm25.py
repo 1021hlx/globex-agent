@@ -1,6 +1,6 @@
 """应用层 BM25：Unicode 词项、完整型号、汉字/假名二元词项。"""
 from __future__ import annotations
-from collections import Counter
+from collections import Counter, defaultdict
 from functools import lru_cache
 import math
 import re
@@ -36,20 +36,31 @@ def _document_terms(text, tokenizer):
     return Counter(words), Counter(_subwords(words))
 
 
-def _field_scores(query_terms, documents, *, k1, b):
+def _statistics(documents):
     lengths = [sum(doc.values()) for doc in documents]
     average = sum(lengths) / max(1, len(documents))
-    frequencies = Counter(term for doc in documents for term in doc)
-    scored = []
-    for document, length in zip(documents, lengths):
-        score = 0.0
-        for term in query_terms:
-            frequency = document[term]
-            if not frequency:
-                continue
-            idf = math.log(1 + (len(documents) - frequencies[term] + .5) / (frequencies[term] + .5))
-            score += idf * frequency * (k1 + 1) / (frequency + k1 * (1-b + b*length/max(average, 1)))
-        scored.append(score)
+    postings = defaultdict(list)
+    for index, doc in enumerate(documents):
+        for term, frequency in doc.items():
+            postings[term].append((index, frequency))
+    return lengths, average, dict(postings)
+
+
+@lru_cache(maxsize=2)
+def _corpus(texts, tokenizer):
+    # 目录顺序、正文或分词器变化时重算。不缓存价格、库存或买家查询。
+    fields = [_document_terms(text, tokenizer) for text in texts]
+    return _statistics([f[0] for f in fields]), _statistics([f[1] for f in fields])
+
+
+def _field_scores(query_terms, statistics, *, k1, b):
+    lengths, average, postings = statistics
+    scored = [0.] * len(lengths)
+    for term in query_terms:
+        matches = postings.get(term, ())
+        idf = math.log(1 + (len(lengths) - len(matches) + .5) / (len(matches) + .5))
+        for index, frequency in matches:
+            scored[index] += idf * frequency * (k1 + 1) / (frequency + k1 * (1-b + b*lengths[index]/max(average, 1)))
     return scored
 
 
@@ -57,11 +68,11 @@ def bm25_rank(query: str, products: list, *, k1: float = 1.2, b: float = .75,
               subword_weight: float = .25) -> list[tuple[float, object]]:
     if not math.isfinite(subword_weight) or subword_weight < 0:
         raise ValueError("子词权重必须为有限非负数")
-    fields = [_document_terms(p.searchable_text(), terms) for p in products]
+    words, subwords = _corpus(tuple(p.searchable_text() for p in products), terms)
     query_words = set(terms(query))
-    word_scores = _field_scores(query_words, [f[0] for f in fields], k1=k1, b=b)
+    word_scores = _field_scores(query_words, words, k1=k1, b=b)
     query_subwords = set(_subwords(query_words))
-    subword_scores = (_field_scores(query_subwords, [f[1] for f in fields], k1=k1, b=b)
+    subword_scores = (_field_scores(query_subwords, subwords, k1=k1, b=b)
                       if subword_weight and query_subwords else [0.] * len(products))
     # 按查询扩展数量归一化，避免长单词产生大量子词后压过完整词项。
     scale = subword_weight / max(1, len(query_subwords) / max(1, len(query_words)))

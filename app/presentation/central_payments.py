@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.order.ports.trade_store import TradeStoreError
 from app.presentation.confirmations import confirmation_error
-from app.presentation.identity import require_buyer, require_session
+from app.presentation.identity import require_buyer, trade_write
 
 
 class PaymentAction(BaseModel):
@@ -26,14 +26,14 @@ def register_payment_routes(api, get_store):
     @api.post("/commerce/orders/{order_id}/payments")
     async def prepare(order_id: str, request: Request, body: PaymentAction, buyer_id: str = Query(min_length=1)):
         buyer = await require_buyer(request, buyer_id)
-        await require_session(request, buyer, body.session_id, create=True)
-        return await call("prepare_payment", buyer, {"order_id": order_id, "request_id": body.request_id}, body.session_id)
+        async with trade_write(request, buyer, body.session_id):
+            return await call("prepare_payment", buyer, {"order_id": order_id, "request_id": body.request_id}, body.session_id)
 
     @api.post("/commerce/payments/{payment_id}/confirm")
     async def confirm(payment_id: str, request: Request, body: PaymentAction, buyer_id: str = Query(min_length=1)):
         buyer = await require_buyer(request, buyer_id)
-        await require_session(request, buyer, body.session_id, create=True)
-        return await call("confirm_payment", buyer, {"payment_id": payment_id, "request_id": body.request_id}, body.session_id)
+        async with trade_write(request, buyer, body.session_id):
+            return await call("confirm_payment", buyer, {"payment_id": payment_id, "request_id": body.request_id}, body.session_id)
 
     @api.get("/commerce/payments/{payment_id}")
     async def payment(payment_id: str, request: Request, buyer_id: str = Query(min_length=1)):

@@ -150,6 +150,9 @@ def register_ag_ui_routes(
             raise HTTPException(status_code=503, detail="持久运行日志尚未配置")
         return get_runtime()
 
+    if get_runtime is not None:
+        api.state.history_runtime = get_runtime
+
     def translate(err):
         code = 403 if isinstance(err, JournalForbidden) else 404 if isinstance(err, JournalNotFound) else 409
         return HTTPException(status_code=code, detail=str(err))
@@ -295,31 +298,41 @@ def register_ag_ui_routes(
                              automation_revision: int | None = Query(default=None, ge=1)):
         await require_buyer(request, buyer_id)
         await require_session(request, buyer_id, session_id)
+        manager = runtime()
+        async with manager.journal.trade_lock(buyer_id, session_id):
+            return await delete_visible(manager, buyer_id, session_id, automation_action, automation_revision)
+
+    async def delete_visible(manager, buyer_id, session_id, automation_action, automation_revision):
         try:
+            history = SessionHistory(manager.journal)
+            version = await history.deletion_version(buyer_id, session_id)
             if get_confirmations:
                 try:
                     service = get_confirmations()
-                    limit = 100 if getattr(service, "remote", False) else 20
-                    pending = await service.list(buyer_id, session_id, limit=limit)
-                    confirmations = pending["confirmations"]
-                    if not isinstance(confirmations, list):
-                        raise ValueError("交易确认列表无效")
-                    blocked = any(c["status"] == "pending" and not c.get("expired") for c in confirmations)
+                    if hasattr(service, "has_pending"):
+                        blocked = await service.has_pending(buyer_id, session_id)
+                    else:
+                        limit = 100 if getattr(service, "remote", False) else 20
+                        confirmations = (await service.list(buyer_id, session_id, limit=limit))["confirmations"]
+                        if not isinstance(confirmations, list) or len(confirmations) >= limit:
+                            raise ValueError("交易确认列表不完整")
+                        blocked = any(c["status"] == "pending" and not c.get("expired") for c in confirmations)
                 except (ValueError, OSError, KeyError, TypeError) as err:
                     raise HTTPException(503, "暂时无法核对交易确认状态，请稍后重试。") from err
                 if blocked:
                     raise JournalConflict("请先处理本会话尚未完成的交易确认。")
-            return await SessionHistory(runtime().journal).delete(
-                buyer_id, session_id, action=automation_action, revision=automation_revision)
+            return await history.delete(buyer_id, session_id, action=automation_action,
+                                        revision=automation_revision, expected_run=version)
         except (JournalConflict, JournalForbidden, JournalNotFound) as err:
             raise translate(err) from err
 
     @api.get("/commerce/ag-ui/sessions/{session_id}")
-    async def session(session_id: str, request: Request, buyer_id: str = Query(min_length=1)):
+    async def session(session_id: str, request: Request, buyer_id: str = Query(min_length=1),
+                      limit: int | None = Query(None, ge=1, le=100),
+                      before: str | None = Query(None, min_length=1, max_length=256)):
         await require_buyer(request, buyer_id)
         await require_session(request, buyer_id, session_id, create=False)
         try:
-            await SessionHistory(runtime().journal).require_visible(buyer_id, session_id)
-            return await runtime().journal.session(session_id, buyer_id)
+            return await runtime().journal.session(session_id, buyer_id, limit=limit or (24 if before else None), before=before)
         except (JournalConflict, JournalForbidden, JournalNotFound) as err:
             raise translate(err) from err

@@ -227,6 +227,8 @@ async def test_resume_reconciles_old_approval_without_claiming_execution_success
     await journal.reserve(request, "b1", "owner2")
     old = (await journal.session("s1", "b1"))["activities"][0]
     assert old["status"] == ("approved" if approved else "cancelled")
+    page = await journal.session("s1", "b1", limit=1, before="r2")
+    assert page["activities"] == [old]
     assert old["finishedAt"] is not None and "私密偏好" not in json.dumps(old, ensure_ascii=False)
     # 原始运行保存的真实等待事件保持原样；新轮的执行结果不会被伪造。
     assert (await journal.run("r1", "b1"))["state"]["activities"][0]["status"] == "waiting"

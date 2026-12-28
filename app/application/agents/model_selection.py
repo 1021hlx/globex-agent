@@ -27,7 +27,8 @@ async def resolve_session_snapshot(registry, buyer, binding, state=None, *, allo
 
 async def close_agent_model(agent):
     """工厂副本及被替换的模型客户端及时释放，不影响其它会话。"""
-    models, seen = [getattr(agent, 'model', None)], set()
+    models, seen, closed = [getattr(agent, 'model', None)], set(), set()
+    failure = None
     while models:
         model = models.pop()
         if model is None or id(model) in seen:
@@ -35,8 +36,14 @@ async def close_agent_model(agent):
         seen.add(id(model))
         models.append(getattr(model, '_fallback', None))
         client = getattr(model, 'client', None)
-        if client is not None and hasattr(client, 'close'):
-            await client.close()
+        if client is not None and hasattr(client, 'close') and id(client) not in closed:
+            closed.add(id(client))
+            try:
+                await client.close()
+            except Exception as exc:
+                failure = exc
+    if failure is not None:
+        raise failure
 
 
 def public_selection(snapshot):

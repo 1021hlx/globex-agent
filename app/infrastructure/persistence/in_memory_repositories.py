@@ -14,6 +14,7 @@ from typing import Awaitable, Callable, Optional
 from app.domain.catalog.ports.product_repository import ProductRepository
 from app.domain.catalog.product import Product
 from app.domain.catalog.money import Money
+from app.domain.catalog.offers import verified_offers
 from app.domain.order.ports.trade_store import TradeStoreError
 from app.domain.order.order import Order
 from app.domain.order.ports.order_repository import OrderRepository
@@ -49,33 +50,19 @@ class InMemoryProductRepository(ProductRepository):
             # 本次查询独占报价快照，避免并发请求覆盖彼此或污染静态目录。
             products = [replace(p, skus=[replace(s) for s in p.skus]) for p in products]
             replies = await self._offer_reader([{"product_id": p.product_id, "sku_id": sku.sku_id} for p in products for sku in p.skus])
-            offers = {}
-            for row in replies:
-                if not isinstance(row, dict): raise TradeStoreError("COMMERCE_INVALID_RESPONSE", "中央报价格式无效")
-                key = (row.get("product_id"), row.get("sku_id"))
-                if key in offers: raise TradeStoreError("COMMERCE_INVALID_RESPONSE", "中央报价包含重复来源绑定")
-                offers[key] = row
-            updates = []
+            expected = {(p.product_id, s.sku_id) for p in products for s in p.skus}
+            offers, malformed = verified_offers(replies, expected)
+            if malformed and not offers:
+                raise TradeStoreError("COMMERCE_INVALID_RESPONSE", "中央报价无有效回执")
             for product in products:
                 for sku in product.skus:
-                    offer = offers.get((product.product_id, sku.sku_id), {})
-                    available = offer.get("available") is True
-                    if available:
-                        try:
-                            price = Money.of(offer.get("unit_price_minor"), offer.get("currency"))
-                        except ValueError as err:
-                            raise TradeStoreError("COMMERCE_INVALID_RESPONSE", "中央报价金额或币种无效") from err
-                        stock = offer.get("stock")
-                        if type(stock) is not int or stock < 0:
-                            raise TradeStoreError("COMMERCE_INVALID_RESPONSE", "中央库存格式无效")
-                    else:
-                        price, stock = Money.of(0, "CNY"), 0
-                    updates.append((sku, offer, available, price, stock))
-            # 整批校验成功才更新；失败时异常传给调用方，绝不使用目录价格库存。
-            for sku, offer, available, price, stock in updates:
-                sku.price, sku.stock, sku.offer_available = price, stock, available
-                sku.item_id = offer.get("item_id", "") if available else ""
-                sku.offer_revision = offer.get("revision") if available else None
+                    offer = offers.get((product.product_id, sku.sku_id))
+                    sku.quote_pending = offer is None
+                    sku.offer_available = bool(offer and offer["available"])
+                    sku.price = Money.of(offer["unit_price_minor"], offer["currency"]) if sku.offer_available else Money.of(0, "CNY")
+                    sku.stock = offer["stock"] if sku.offer_available else 0
+                    sku.item_id = offer.get("item_id", "") if sku.offer_available else ""
+                    sku.offer_revision = offer.get("revision") if sku.offer_available else None
         if self._inventory_reader is not None:
             stocks = await self._inventory_reader([sku.sku_id for p in products for sku in p.skus])
             for product in products:

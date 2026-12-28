@@ -23,3 +23,16 @@
 .globex-workbench .conversation .markdown hr{margin:12px 0}
 .globex-workbench .conversation .answer-details>summary{padding:6px 0;font-size:11px}
 @media(max-width:640px){.globex-workbench .conversation .assistant-row{gap:7px}.globex-workbench .conversation .query-bubble{padding:9px 11px}.globex-workbench .conversation .answer-details>summary{min-height:44px;display:flex;align-items:center}}
+
+.globex-workbench button.history-earlier {
+  display: block;
+  margin: 10px auto 18px;
+  padding: 8px 16px;
+  background: white;
+  border: 1px solid #c7cfe5;
+  color: #434c85;
+  border-radius: 0;
+  cursor: pointer;
+}
+.globex-workbench button.history-earlier:hover { background: #f1f3ff; }
+.globex-workbench button.history-earlier:disabled { opacity: .65; cursor: wait; }

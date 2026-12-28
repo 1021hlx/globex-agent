@@ -117,7 +117,6 @@ class ContextService:
                 CommerceContext.reset(token)
 
     async def start(self, session, buyer, request_id, expected_revision):
-        lock = self.orchestrator._session_locks.setdefault(session, asyncio.Lock())
         # 重复请求即使运行中也能拿回原操作。
         import hashlib, json
         identifier = hashlib.sha256(json.dumps([session,buyer,request_id]).encode()).hexdigest()
@@ -128,12 +127,18 @@ class ContextService:
             return old
         except SessionNotFound:
             pass
-        if lock.locked(): raise StaleSessionWrite('当前正在选购或整理，请等待完成')
+        lock = self.orchestrator._session_locks.setdefault(session, asyncio.Lock())
+        if lock.locked() or session in getattr(self.orchestrator, "_session_users", {}):
+            raise StaleSessionWrite('当前正在选购或整理，请等待完成')
         await lock.acquire()
         try:
             if self.confirmations is not None:
-                saved = await self.confirmations.list(buyer, session)
-                if any(c.get('status')=='pending' and not c.get('expired') for c in saved.get('confirmations',[])):
+                if hasattr(self.confirmations, "has_pending"):
+                    pending = await self.confirmations.has_pending(buyer, session)
+                else:
+                    saved = await self.confirmations.list(buyer, session)
+                    pending = any(c.get('status')=='pending' and not c.get('expired') for c in saved.get('confirmations',[]))
+                if pending:
                     raise StaleSessionWrite('请先完成或拒绝待确认操作')
             # 不通过 get_or_create 改变执行 fence 来检查审批。
             from agentscope.state import AgentState
@@ -146,6 +151,8 @@ class ContextService:
             operation, created = await self.store.create_context_operation(session,buyer,request_id,expected_revision)
             if not created:
                 lock.release()
+                if hasattr(self.orchestrator, "_drop_unused_lock"):
+                    self.orchestrator._drop_unused_lock(session)
                 return operation
             task = asyncio.create_task(self._run(operation,buyer,lock),name='context:'+operation['operation_id'])
             self.tasks[operation['operation_id']] = task
@@ -153,6 +160,8 @@ class ContextService:
             return operation
         except BaseException:
             lock.release()
+            if hasattr(self.orchestrator, "_drop_unused_lock"):
+                self.orchestrator._drop_unused_lock(session)
             raise
 
     async def _run(self, operation, buyer, lock):
@@ -203,3 +212,5 @@ class ContextService:
             await asyncio.gather(renewal,return_exceptions=True)
             CommerceContext.reset(token)
             lock.release()
+            if hasattr(self.orchestrator, "session_finished"):
+                await self.orchestrator.session_finished(session)

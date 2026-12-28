@@ -20,6 +20,7 @@ class Sku:
     offer_available: bool = True
     item_id: str = ""
     offer_revision: int | None = None
+    quote_pending: bool = False
 
     def __post_init__(self) -> None:
         if not self.sku_id:

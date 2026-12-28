@@ -128,6 +128,21 @@ class RemoteConfirmationService:
     async def list(self, buyer_id, session_id, limit=20):
         return await self.client.rpc("list_confirmations", buyer_id, session_id, {"limit": limit})
 
+    async def has_pending(self, buyer_id, session_id):
+        try:
+            result = await self.client.rpc("has_pending_confirmation", buyer_id, session_id)
+        except CommerceError as error:
+            if error.code != "UNKNOWN_OPERATION":
+                raise
+            # 外部旧版接口可能截断未决记录。满页时绝不能据此允许删除。
+            rows = (await self.list(buyer_id, session_id, limit=100))["confirmations"]
+            if not isinstance(rows, list) or len(rows) >= 100:
+                raise ValueError("交易中心未提供完整确认状态") from error
+            return any(row["status"] == "pending" and not row.get("expired") for row in rows)
+        if type(result.get("pending")) is not bool:
+            raise ValueError("交易确认状态无效")
+        return result["pending"]
+
     async def agent_state(self, buyer_id, session_id):
         return await self.client.rpc("agent_state", buyer_id, session_id)
 

@@ -103,9 +103,9 @@ def build_task_dispatch_tool(
         )
 
         if subagent_type == "search_agent":
-            worker = search_factory.build()
+            factory = search_factory
         elif subagent_type == "trade_agent":
-            worker = trade_factory.build()
+            factory = trade_factory
         else:
             return ToolChunk(
                 content=[TextBlock(type="text", text=f"[error] 未知 subagent_type：{subagent_type}")],
@@ -130,8 +130,16 @@ def build_task_dispatch_tool(
             for line in [*payload.get("confirmation", {}).get("payload", {}).get("items", []),
                          *payload.get("order", {}).get("lines", [])]:
                 verified_ids.update(str(line[key]) for key in ("product_id", "sku_id") if line.get(key))
-        with observe_run_events(capture):
-            reply = await worker.reply(inputs)
+        from app.application.agents.model_selection import close_agent_model
+        worker = factory.build()
+        try:
+            with observe_run_events(capture):
+                reply = await worker.reply(inputs)
+        finally:
+            try:
+                await close_agent_model(worker)
+            except Exception as exc:
+                logger.warning("子任务客户端回收失败 (%s)", type(exc).__name__)
         output = reply.get_text_content() or ""
         verified_ids = {identifier.upper() for identifier in verified_ids if isinstance(identifier, str)}
         mentioned_ids = set(product_identifiers(output))

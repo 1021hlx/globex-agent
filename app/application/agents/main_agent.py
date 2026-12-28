@@ -311,10 +311,10 @@ class SessionRegistry:
     async def invalidate(self, shopping_session_id: str) -> None:
         """取得跨进程执行权后丢弃本地缓存，下一次读取恢复持久状态。"""
         agent = self._agents.pop(shopping_session_id, None)
+        self._claims.pop(shopping_session_id, None)
         if agent is not None:
             from app.application.agents.model_selection import close_agent_model
             await close_agent_model(agent)
-        self._claims.pop(shopping_session_id, None)
 
     async def check_model_capacity(self, session, buyer, snapshot, state):
         from app.infrastructure.context import CommerceContext, CommerceContextSnapshot

@@ -40,6 +40,7 @@ export function useCommerceAgent() {
     refreshConfirmations: client.refreshConfirmations,
     refreshSkills: client.refreshSkills,
     refreshHistory: client.refreshHistory,
+    loadOlder: client.loadOlder,
     workspaceRequest: client.workspaceRequest,
     speechSocketUrl: client.speechSocketUrl,
     resume: client.resume,

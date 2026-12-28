@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from app.domain.order.ports.trade_store import TradeStoreError
 from app.presentation.confirmations import confirmation_error
-from app.presentation.identity import require_buyer, require_session
+from app.presentation.identity import require_buyer, trade_write
 
 Identifier = Annotated[str, Field(min_length=1, max_length=128)]
 Revision = Annotated[StrictInt, Field(ge=1)]
@@ -53,8 +53,8 @@ def register_aftersale_routes(api, get_store):
 
     async def mutation(op, request, buyer_id, body, params):
         buyer=await require_buyer(request,buyer_id)
-        await require_session(request,buyer,body.session_id,create=True)
-        return await call(op,buyer,{**params,**body.model_dump(exclude={"session_id"},exclude_none=True)},body.session_id)
+        async with trade_write(request, buyer, body.session_id):
+            return await call(op,buyer,{**params,**body.model_dump(exclude={"session_id"},exclude_none=True)},body.session_id)
 
     @api.get("/commerce/orders/{order_id}/aftersales/eligibility")
     async def eligibility(order_id:str,request:Request,buyer_id:str=Query(min_length=1)):

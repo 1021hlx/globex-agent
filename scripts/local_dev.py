@@ -119,13 +119,16 @@ def prepare_products(project: Path, env: dict[str, str], runtime: Path, *, expec
     raise RuntimeError(f'商品向量未全部就绪，未启动教学服务。报告：{report_path}')
 
 
-def service_specs(env: dict[str, str], *, external: bool, port: int,
+def service_specs(env: dict[str, str], *, external: bool, port: int, teaching: bool = False,
                   commerce_port: int, knowledge_port: int) -> list[tuple[str, int, str, list[str]]]:
     python = sys.executable
     specs = []
     if not external:
+        commerce = ([python, '-m', 'uvicorn', 'scripts.teaching_commerce:build_app', '--factory',
+                     '--host', '127.0.0.1', '--port', str(commerce_port)] if teaching else
+                    [python, '-m', 'commerce', '--port', str(commerce_port)])
         specs += [
-            ('commerce', commerce_port, '/v1/health', [python, '-m', 'commerce', '--port', str(commerce_port)]),
+            ('commerce', commerce_port, '/v1/health', commerce),
             ('knowledge', knowledge_port, '/health', [python, '-m', 'knowledge', '--port', str(knowledge_port)]),
         ]
     specs.append(('globex', port, '/health', [python, '-m', 'uvicorn', 'app.presentation.server:app',
@@ -287,7 +290,7 @@ def main(argv: list[str] | None = None, *, project: Path = PROJECT) -> int:
             profile = '教学运行目录下的 model.env' if teaching else '.env'
             print(f'请在 {profile} 配置聊天与 embedding 模型，再用相同模式执行 check。')
             return 0
-        specs = service_specs({}, external=external, port=port,
+        specs = service_specs({}, external=external, port=port, teaching=teaching,
                               commerce_port=commerce_port, knowledge_port=knowledge_port)
         if args.with_frontend:
             vite = project / 'frontend/node_modules/vite/bin/vite.js'

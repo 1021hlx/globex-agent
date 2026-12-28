@@ -220,6 +220,12 @@ class CatalogSearchUseCase:
         filtered: list[tuple[float, Product]] = []
         filtered_out: list[dict] = []
         for score, product in scored:
+            static = self._static_rejection(product, spec) if recall_strategy == "keyword_2gram" else None
+            if static and getattr(self._product_repo, "live_offers", False) is True:
+                if len(filtered_out) < _FILTERED_OUT_LIMIT:
+                    filtered_out.append({"product_id": product.product_id, "title": product.title,
+                                         "category": product.category, "reason": static})
+                continue
             reason = self._reject_reason(product, spec)
             if reason is None:
                 filtered.append((score, product))
@@ -304,7 +310,7 @@ class CatalogSearchUseCase:
             return None
 
         async def lexical():
-            ranking = bm25_rank(spec.normalized_query, catalog)
+            ranking = await asyncio.to_thread(bm25_rank, spec.normalized_query, catalog)
             words = []
             for score, product in ranking:
                 if product.product_id in permitted:
@@ -511,7 +517,9 @@ class CatalogSearchUseCase:
 
     def _to_rejected(self, product: Product, spec: ProductSearchSpec, reason: str, primary=None) -> dict:
         if reason == "offer_unavailable":
-            return {"product_id": product.product_id, "title": product.title, "category": product.category, "reason": reason}
+            pending = primary.quote_pending if primary else any(s.quote_pending for s in product.skus)
+            return {"product_id": product.product_id, "title": product.title, "category": product.category,
+                    "reason": reason, "quote_status": "pending" if pending else "unavailable"}
         primary_in_target = self._tariff.rates.convert((primary or self._recommended_sku(product, spec)).price, spec.target_currency)
         return {
             "product_id": product.product_id,
@@ -532,6 +540,8 @@ class CatalogSearchUseCase:
 
     async def _vector_recall(self, spec: ProductSearchSpec, adaptive: bool = False, embedding=None) -> list[tuple[float, Product]]:
         top_n = max(self._recall_candidates, spec.top_k*4) if adaptive else _RECALL_TOP_N
+        by_id = {}
+        requested = set()
         while True:
             try:
                 if embedding is None:
@@ -539,8 +549,11 @@ class CatalogSearchUseCase:
                 vector_hits = await self._vector_index.search(embedding, top_n=top_n)
             except Exception as exc:
                 raise VectorUnavailable(type(exc).__name__) from exc
-            products = await self._product_repo.find_by_ids([hit.product_id for hit in vector_hits])
-            by_id = {product.product_id: product for product in products}
+            fresh = list(dict.fromkeys(hit.product_id for hit in vector_hits if hit.product_id not in requested))
+            if fresh:
+                products = await self._product_repo.find_by_ids(fresh)
+                by_id.update((product.product_id, product) for product in products)
+                requested.update(fresh)
             scored = [(hit.score, by_id[hit.product_id]) for hit in vector_hits if hit.product_id in by_id]
             if not adaptive or len(vector_hits) < top_n or top_n >= 256 or sum(self._reject_reason(p, spec) is None for _, p in scored) >= spec.top_k:
                 return scored
@@ -572,11 +585,19 @@ class CatalogSearchUseCase:
     async def _keyword_recall(self, spec: ProductSearchSpec) -> list[tuple[float, Product]]:
         query_terms = tokenize(spec.normalized_query)
         candidates: list[tuple[float, Product]] = []
-        for product in await self._product_repo.list_all():
+        live = getattr(self._product_repo, "live_offers", False) is True
+        products = self._product_repo.catalog_entries() if live else await self._product_repo.list_all()
+        for product in products:
             score = self._keyword_score(query_terms, product, spec)
             if score > 0:
                 candidates.append((score, product))
         candidates.sort(key=lambda pair: pair[0], reverse=True)
+        if live:
+            # 文本得分与报价无关，只有命中且通过静态筛选的候选才需要核价。
+            ids = [p.product_id for _, p in candidates if self._static_rejection(p, spec) is None]
+            quoted = {p.product_id:p for p in await self._product_repo.find_by_ids(ids)} if ids else {}
+            return [(score, quoted.get(p.product_id, p)) for score, p in candidates
+                    if p.product_id in quoted or self._static_rejection(p, spec)]
         return candidates
 
     @staticmethod

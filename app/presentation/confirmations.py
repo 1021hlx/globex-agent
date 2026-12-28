@@ -10,7 +10,7 @@ from app.application.usecases.confirmation_service import ConfirmationService
 from app.application.usecases.order_usecases import OrderItemInput
 from app.domain.order.address import Address
 from app.domain.order.ports.trade_store import TradeStoreError
-from app.presentation.identity import require_buyer, require_session
+from app.presentation.identity import require_buyer, require_session, trade_write
 
 
 class IdentityRequest(BaseModel):
@@ -60,17 +60,17 @@ def register_confirmation_routes(api: FastAPI, service: Callable[[], Confirmatio
     @api.post("/commerce/confirmations/orders")
     async def prepare_order(request: Request, body: PrepareOrderRequest) -> dict:
         body.buyer_id = await require_buyer(request, body.buyer_id)
-        await require_session(request, body.buyer_id, body.session_id, create=True)
         if body.shop_id and not getattr(service(), "remote", False):
             raise HTTPException(409, detail={"code":"CENTRAL_CHANNEL_REQUIRED","message":"销售店铺选择需要统一交易中心"})
         try:
-            return await service().prepare_order(
-                body.buyer_id, body.session_id,
-                [OrderItemInput(**item.model_dump()) for item in body.items],
-                Address(**body.shipping_address.model_dump()),
-                **({"request_id": body.request_id} if body.request_id and getattr(service(), "remote", False) else {}),
-                **({"shop_id": body.shop_id} if body.shop_id else {}),
-            )
+            async with trade_write(request, body.buyer_id, body.session_id):
+                return await service().prepare_order(
+                    body.buyer_id, body.session_id,
+                    [OrderItemInput(**item.model_dump()) for item in body.items],
+                    Address(**body.shipping_address.model_dump()),
+                    **({"request_id": body.request_id} if body.request_id and getattr(service(), "remote", False) else {}),
+                    **({"shop_id": body.shop_id} if body.shop_id else {}),
+                )
         except ValueError as err:
             raise confirmation_error(err) from err
 
@@ -95,8 +95,8 @@ def register_confirmation_routes(api: FastAPI, service: Callable[[], Confirmatio
     @api.post("/commerce/confirmations/{confirmation_id}/resolve")
     async def resolve_confirmation(request: Request, confirmation_id: str, body: ResolveConfirmationRequest) -> dict:
         body.buyer_id = await require_buyer(request, body.buyer_id)
-        await require_session(request, body.buyer_id, body.session_id)
         try:
-            return await service().resolve(confirmation_id, **body.model_dump())
+            async with trade_write(request, body.buyer_id, body.session_id, create=False):
+                return await service().resolve(confirmation_id, **body.model_dump())
         except ValueError as err:
             raise confirmation_error(err) from err

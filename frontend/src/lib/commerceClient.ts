@@ -256,6 +256,7 @@ function displayMessages(
 function emptySnapshot(sessionId = newId()): CommerceSnapshot {
   return {
     sessionId,
+    olderCursor:null, loadingOlder:false, olderError:false,
     shoppingForm: null,
     messages: [],
     products: [],
@@ -478,6 +479,10 @@ export class CommerceClient {
   };
 
   private async executeRun(runId: string, messages: ChatMessage[], resume = false, selectedSkill?: SelectedSkill, approval?: { id: string; approved: boolean }, allowVersionRestart = true): Promise<void> {
+    if (this.snapshot.loadingOlder) {
+      ++this.historyRevision;
+      this.update({loadingOlder:false});
+    }
     const priorSessionId=this.snapshot.sessionId;
     const activityRevision = ++this.activityRevision;
     let destination=this.snapshot.products.find(p=>p.landed_price?.ship_to)?.landed_price?.ship_to;
@@ -659,10 +664,13 @@ export class CommerceClient {
     if (sessionId !== this.snapshot.sessionId || this.active) return;
     const historyRevision = this.historyRevision;
     try {
-      const data = await this.journalRequest(`/sessions/${encodeURIComponent(sessionId)}`);
+      const data = await this.journalRequest(`/sessions/${encodeURIComponent(sessionId)}?limit=24`);
       if (revision === this.activityRevision && historyRevision === this.historyRevision && sessionId === this.snapshot.sessionId && !this.active &&
           isRecord(data.run) && data.run.threadId === sessionId && Array.isArray(data.activities)) {
-        this.update({activities: readActivities(data.activities)});
+        const latest = readActivities(data.activities);
+        const updated = new Set(latest.map(a=>a.id));
+        const earlier = (this.snapshot.activities ?? []).filter(a=>!updated.has(a.id));
+        this.update({activities: [...earlier,...latest]});
       }
     } catch { /* 保留已有步骤；稍后重开会话会重新读取权威记录。 */ }
   }
@@ -803,14 +811,46 @@ export class CommerceClient {
     });
   }
 
+  loadOlder = async () => {
+    const {sessionId, olderCursor, loadingOlder} = this.snapshot;
+    if (!olderCursor || loadingOlder || this.active) return;
+    const revision = this.historyRevision;
+    this.update({loadingOlder:true, olderError:false});
+    const current = () => this.historyRevision === revision && sessionId === this.snapshot.sessionId;
+    try {
+      const page = await this.journalRequest(`/sessions/${encodeURIComponent(sessionId)}?limit=24&before=${encodeURIComponent(olderCursor)}`);
+      if (!current() || this.active) return;
+      if (page.id !== sessionId || !Array.isArray(page.messages) || page.olderCursor === olderCursor) throw Error();
+      const prepend = <T,>(older:T[], present:T[], id:(row:T)=>string) => {
+        const seen=new Set(present.map(id));
+        return [...older.filter(item=>!seen.has(id(item))), ...present];
+      };
+      const history = Array.isArray(page.productHistory) ? page.productHistory.filter(isRecord).flatMap(item =>
+        typeof item.runId==="string" && typeof item.updatedAt==="number"
+          ? [{runId:item.runId,updatedAt:item.updatedAt,products:readProducts(item.products)}] : []) : [];
+      this.update({
+        messages:prepend(readMessages(page.messages),this.snapshot.messages,m=>m.id),
+        activities:prepend(readActivities(page.activities),this.snapshot.activities??[],a=>a.id),
+        productHistory:prepend(history,this.snapshot.productHistory??[],p=>p.runId),
+        olderCursor:typeof page.olderCursor==="string"?page.olderCursor:null,
+      });
+    } catch {
+      if(current()) this.update({olderError:true});
+    } finally {
+      if(current()) this.update({loadingOlder:false});
+    }
+  };
+
   private async loadSession(id: string) {
     const revision = ++this.historyRevision;
+    this.update({loadingOlder:false});
     try {
-      const data = await this.journalRequest(`/sessions/${encodeURIComponent(id)}`);
+      const data = await this.journalRequest(`/sessions/${encodeURIComponent(id)}?limit=24`);
       if (revision !== this.historyRevision || id !== this.snapshot.sessionId || this.active) return;
       if (!isRecord(data.run) || data.run.threadId !== id) throw new Error("服务端运行记录与当前会话不一致");
       this.applyServerRun(data.run);
       this.update({
+        olderCursor:typeof data.olderCursor==="string"?data.olderCursor:null,loadingOlder:false,olderError:false,
         ...(Array.isArray(data.messages) ? {messages: readMessages(data.messages)} : {}),
         ...(Array.isArray(data.activities) ? {activities: readActivities(data.activities)} : {}),
         productHistory: Array.isArray(data.productHistory) ? data.productHistory.filter(isRecord).flatMap(item =>

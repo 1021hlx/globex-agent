@@ -21,6 +21,27 @@ it("商品详情重新读取中央报价，准备下单使用刷新后的价格�
  }finally{await act(async()=>root.unmount());host.remove();}
 });
 
+it("缺失或重复的规格保留待确认，其他规格仍能核对和下单",async()=>{
+ (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ const host=document.createElement("div"); const root=createRoot(host); const prepare=vi.fn();
+ const compare=vi.fn();
+ const initial={...product,skus:[1,2,3].map(n=>({...product.skus[0],sku_id:"P1001-S"+n}))};
+ const row={product_id:"P1001",sku_id:"P1001-S2",available:true,unit_price_minor:4200,currency:"CNY",stock:3};
+ const duplicate={...row,sku_id:"P1001-S3"};
+ try {
+  await act(async()=>root.render(<ProductDetail product={initial} busy={false}
+    request={async()=>({items:[row,duplicate,duplicate]})} onClose={()=>{}} onCompare={compare} onAsk={()=>{}} onPrepare={prepare}/>));
+  expect(host.querySelector(".detail-price")?.textContent).toBe("报价待确认");
+  expect(host.querySelector<HTMLButtonElement>(".detail-prepare")!.disabled).toBe(true);
+  expect(host.querySelectorAll(".sku-picker small")[2].textContent).toBe("报价待确认");
+  await act(async()=>host.querySelectorAll<HTMLInputElement>(".sku-picker input")[1].click());
+  await act(async()=>host.querySelector<HTMLButtonElement>(".detail-compare")!.click());
+  expect(compare.mock.calls[0][0]).toMatchObject({default_sku_id:"P1001-S2",price_major:42,currency:"CNY"});
+  await act(async()=>host.querySelector<HTMLButtonElement>(".detail-prepare")!.click());
+  expect(prepare.mock.calls[0][1]).toBe("P1001-S2");
+ } finally {await act(async()=>root.unmount());}
+});
+
 it("中央报价失败时不能用缓存目录库存继续下单",async()=>{
  (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  const host=document.createElement("div");document.body.append(host);const root=createRoot(host);

@@ -53,7 +53,7 @@ class SessionHistory:
         async with self.journal._db(write=True) as db:
             await self.journal._recover(db, time.time())
             row = self.journal._owned(await self.journal._one(
-                db, "SELECT buyer_id, state_json FROM agui_sessions WHERE session_id=?", (session_id,)
+                db, "SELECT buyer_id, state_json, last_run_id FROM agui_sessions WHERE session_id=?", (session_id,)
             ), buyer_id)
             await self._check_visible(db, buyer_id, session_id)
             yield db, row
@@ -84,8 +84,21 @@ class SessionHistory:
         await AutomationStore(self.journal.path).audit(db, task, "session_detached",
                                                        {"revision": task["revision"], "status": status})
 
-    async def delete(self, buyer_id, session_id, *, action=None, revision=None):
+    async def deletion_version(self, buyer_id, session_id):
+        """等待交易中心响应期间不持有写锁，删除时复核此运行版本。"""
+        async with self.journal._read_snapshot() as db:
+            row = self.journal._owned(await self.journal._one(db, """
+                SELECT s.buyer_id,s.last_run_id,r.status FROM agui_sessions s
+                JOIN agui_runs r ON r.run_id=s.last_run_id WHERE s.session_id=?""", (session_id,)), buyer_id)
+            await self._check_visible(db, buyer_id, session_id)
+            if row["status"] == "running":
+                raise JournalConflict("会话正在运行，请等待完成或停止后再删除。")
+            return row["last_run_id"]
+
+    async def delete(self, buyer_id, session_id, *, action=None, revision=None, expected_run=None):
         async with self._edit(buyer_id, session_id) as (db, row):
+            if expected_run and expected_run != row["last_run_id"]:
+                raise JournalConflict("会话已有新运行，请刷新并重新确认删除。")
             if await self.journal._one(db, "SELECT 1 FROM agui_runs WHERE session_id=? AND status='running'",
                                        (session_id,)):
                 raise JournalConflict("会话正在运行，请等待完成或停止后再删除。")

@@ -311,7 +311,8 @@ async def test_http_disconnect_cancels_agent_and_persists_interruption(swallow_c
     assert agent.in_flight == 0 and sessions.persisted == 1
     saved_turns = [call.args[0] for call in conversations.append_turn.await_args_list]
     assert any(turn.role == "agent" and turn.content == "[cancelled] 本轮执行已中断" for turn in saved_turns)
-    assert not orchestrator._session_locks["session-test"].locked()
+    lock = orchestrator._session_locks.get("session-test")
+    assert lock is None or not lock.locked()
     assert not any(b"RUN_FINISHED" in message.get("body", b"") for message in responses)
 
 @pytest.mark.parametrize('kind',['capability','contract'])

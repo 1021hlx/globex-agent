@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { PrepareOrderInput, ProductCard, ShippingAddress, SalesChannel } from "../types";
 import Modal from "./Modal";
 import { money } from "./ProductCards";
+import { skuOffer } from "../lib/skuOffer";
 import "./confirmations.css";
 
 interface OrderIntentFormProps {
@@ -27,13 +28,13 @@ export default function OrderIntentForm({
   const [channels,setChannels]=useState<SalesChannel[]>([]),[shopId,setShopId]=useState(""),[channelState,setChannelState]=useState("loading"),[channelError,setChannelError]=useState(""),[reload,setReload]=useState(0);
   const [offer,setOffer]=useState<{price_major:number;currency:string;stock:number}|null>(null);
   useEffect(()=>{
-    let active=true;setChannelState("loading");setChannelError("");
+    let active=true;setChannelState("loading");setChannelError("");setOffer(null);
     const local=product.skus.find(row=>row.sku_id===skuId);
     const promise=request?request("/offers","POST",{items:[{product_id:product.product_id,sku_id:skuId}]}).then(reply=>{
-      const value=reply.items?.find((row:any)=>row.product_id===product.product_id&&row.sku_id===skuId);
-      if(value?.available!==true)throw new Error("当前商品暂不能下单，请刷新报价");
+      const result = skuOffer(reply?.items, product.product_id, skuId);
+      if(result.status!=="verified")throw new Error(result.status==="pending"?"报价待确认，请刷新核对":"当前商品暂不能下单，请刷新报价");
+      const value = result.offer;
       if(!Array.isArray(value.sales_channels))throw new Error("销售店铺资料尚未就绪，请刷新核对");
-      if(!Number.isSafeInteger(value.unit_price_minor)||value.unit_price_minor<=0||!Number.isSafeInteger(value.stock)||value.stock<0)throw new Error("当前报价无效，请刷新核对");
       if(active)setOffer({price_major:value.unit_price_minor/100,currency:value.currency,stock:value.stock});
       return value.sales_channels;
     }):Promise.resolve(local?.sales_channels||[]);
@@ -56,7 +57,7 @@ export default function OrderIntentForm({
     [localError, setLocalError] = useState<string | null>(null),
     [submitting, setSubmitting] = useState(false);
   const baseSku = product.skus.find((item) => item.sku_id === skuId),
-    sku=baseSku&&offer?{...baseSku,...offer}:baseSku,
+    sku=request ? (baseSku && offer ? {...baseSku,...offer} : undefined) : baseSku,
     locked = busy || submitting,
     quantityValue = Number(quantity),
     quantityValid =
@@ -70,8 +71,8 @@ export default function OrderIntentForm({
     event.preventDefault();
     if (locked) return;
     if(channelState!=="ready"||!channels.some(channel=>channel.shop_id===shopId)){setLocalError("请选择当前有效的销售店铺。");return;}
-    if (!sku || !quantityValid) {
-      setLocalError("请选择有效规格，并填写正整数数量。");
+    if (!sku || !quantityValid || quantityValue > sku.stock) {
+      setLocalError("请选择有效规格，并填写不超过可用库存的正整数数量。");
       return;
     }
     const normalized = Object.fromEntries(
@@ -135,12 +136,12 @@ export default function OrderIntentForm({
       <div className="order-intent-product">
         <strong>{product.title}</strong>
         <span>
-          {sku?.spec || "规格不可用"} · {skuId}
+          {baseSku?.spec || "规格不可用"} · {skuId}
         </span>
         {sku && (
           <div>
             <strong>{money(sku.price_major, sku.currency)}</strong>
-            <small>当前商品单价 · 最终以确认单为准</small>
+            <small>当前商品单价 · 最终以确认单为准 · {sku.stock > 0 ? `可用 ${sku.stock}` : "售罄"}</small>
           </div>
         )}
       </div>
@@ -159,6 +160,7 @@ export default function OrderIntentForm({
             name="quantity"
             type="number"
             min="1"
+            max={sku?.stock}
             step="1"
             required
             value={quantity}
@@ -168,7 +170,7 @@ export default function OrderIntentForm({
           />
         </label>
         <p className="order-intent-help">
-          库存以服务端生成确认单和提交时的检查为准。
+          {sku && quantityValue > sku.stock ? "数量超过可用库存，请调整数量或刷新报价。" : "库存以服务端生成确认单和提交时的检查为准。"}
         </p>
         <fieldset disabled={locked}>
           <legend>收货信息</legend>
@@ -274,7 +276,7 @@ export default function OrderIntentForm({
           <button
             className="confirmation-primary"
             type="submit"
-            disabled={locked || !sku || !countries.length || !quantityValid || channelState!=="ready" || !shopId}
+            disabled={locked || !sku || !countries.length || !quantityValid || quantityValue > sku.stock || channelState!=="ready" || !shopId}
           >
             {locked ? "正在核对并生成…" : "生成确认单"}
           </button>

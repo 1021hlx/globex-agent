@@ -39,3 +39,22 @@ it("订单展示实际店铺及服务端发货期限，缺来源历史订单诚�
  const known={order_id:'KNOWN',status:'CONFIRMED',currency:'CNY',total_amount_major:42,shipping_address:'合成地址',created_at:'2026-10-27T00:00:00Z',cancel_reason:null,lines:[],platform:'Amazon',shop:'合成Amazon店',shop_id:'shop-amazon',site:'US',channel_mode:'LOCAL_MOCK_ORDER',paid_at:'2026-10-27T00:00:00Z',shipping_deadline:'2026-10-28T00:00:00Z',dispatch_within_hours:24};
  try{await act(async()=>root.render(<MyOrders request={async()=>({orders:[known,{...known,order_id:'LEGACY',platform:'',shop:'销售店铺待关联',shop_id:null,shipping_deadline:null}],total:2})} confirmations={[]} busy={false} error={null} onPrepare={async()=>true} onResolve={async()=>true} onRefresh={async()=>{}}/>));expect(host.textContent).toContain('Amazon');expect(host.textContent).toContain('合成Amazon店');expect(host.textContent).toContain('销售店铺待关联');await act(async()=>[...host.querySelectorAll('button')].find(button=>button.textContent==='订单详情')!.click());expect(host.textContent).toContain('发货截止');expect(host.textContent).toContain('24小时内发货');}finally{await act(async()=>root.unmount());host.remove();}
 });
+
+it.each(["duplicate","invalid","sold_out","over_stock"])("确认表单拒绝有问题的最终报价和数量 %s",async fault=>{
+ (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ const host=document.createElement("div"),root=createRoot(host),prepare=vi.fn(async()=>true);
+ const row={product_id:"P1",sku_id:"S1",available:true,unit_price_minor:7300,currency:fault==="invalid"?"BAD":"CNY",
+   stock:fault==="sold_out"?0:1,sales_channels:[channels[0]]};
+ const request=async()=>({items:fault==="duplicate"?[row,row]:[row]});
+ try {
+  await act(async()=>root.render(<OrderIntentForm product={product} skuId="S1" busy={false} error={null}
+    request={request} onPrepare={prepare} onClose={()=>{}}/>));
+  expect(host.textContent).not.toContain("42.00");
+  if(fault==="over_stock")await set(host,"quantity","2");
+  expect(host.textContent).toContain(fault==="over_stock"?"数量超过":fault==="sold_out"?"售罄":"报价待确认");
+  expect(host.querySelector<HTMLButtonElement>('[type="submit"]')?.disabled).toBe(true);
+  await address(host);
+  await act(async()=>{host.querySelector("form")!.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));});
+  expect(prepare).not.toHaveBeenCalled();
+ }finally{await act(async()=>root.unmount());}
+});

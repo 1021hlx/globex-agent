@@ -144,6 +144,31 @@ export default function App() {
   });
   const agentRunning = agent.status === "running";
   const busy = agentRunning || contextWorkspace.running;
+  const earlierButton = useRef<HTMLButtonElement>(null);
+  const showEarlier = useCallback(async (manual = false) => {
+    if (!agent.olderCursor || agent.loadingOlder || busy) return;
+    const anchor = earlierButton.current?.parentElement?.querySelector(".conversation-turn");
+    const start = anchor?.getBoundingClientRect().top;
+    autoScroll.current = false;
+    await agent.loadOlder();
+    requestAnimationFrame(() => {
+      if (!anchor?.isConnected || start === undefined) return;
+      const delta = anchor.getBoundingClientRect().top - start;
+      window.scrollBy({top:delta - (manual ? window.innerHeight * 0.7 : 0),behavior:"instant"});
+    });
+  }, [agent.olderCursor,agent.loadingOlder,agent.loadOlder,busy]);
+  useEffect(() => {
+    if (!agent.olderCursor || agent.olderError || busy || view !== "shopping") return;
+    let previous = window.scrollY;
+    const nearTop = () => {
+      const button=earlierButton.current;
+      if (window.scrollY < previous && button?.offsetWidth && button.getBoundingClientRect().top >= -80)
+        void showEarlier();
+      previous = window.scrollY;
+    };
+    window.addEventListener("scroll",nearTop,{passive:true});
+    return () => window.removeEventListener("scroll",nearTop);
+  },[showEarlier,agent.olderCursor,agent.olderError,busy,view]);
   const voice = useVoiceInput({ sessionId: agent.sessionId, existingSession: agent.messages.length > 0,
     active: view === "shopping", disabled: busy, value: input, onChange: setInput, inputRef,
     request: agent.workspaceRequest, socketUrl: agent.speechSocketUrl });
@@ -542,6 +567,10 @@ export default function App() {
                 </section>
               ) : (
                 <div className="mobile-conversation-content">
+                {agent.olderCursor && <button className="history-earlier" ref={earlierButton}
+                  disabled={busy||agent.loadingOlder} onClick={() => void showEarlier(true)}>
+                  {agent.loadingOlder?"正在加载…":agent.olderError?"加载失败，点击重试":"查看更早的选购记录"}
+                </button>}
                 <ConversationTurns loadImage={agent.loadImage} deleteImage={agent.deleteImage} messages={agent.messages} activities={activities} activeRunId={lastUser?.runId}
                   openTrace={import.meta.env.DEV ? id => { switchView("evaluations"); setTraceTarget(id); } : undefined}
                   running={agentRunning} loadToolProducts={loadToolProducts} />

@@ -117,6 +117,9 @@ export interface SessionSummary {
 export interface ToolApproval { id: string; tool: string; label: string; arguments: string | Record<string, unknown> }
 
 export interface CommerceSnapshot {
+  olderCursor?: string | null;
+  loadingOlder?: boolean;
+  olderError?: boolean;
   activities?: ExecutionActivity[];
   productHistory?: {runId: string; updatedAt: number; products: ProductCard[]}[];
   shoppingForm?: unknown;

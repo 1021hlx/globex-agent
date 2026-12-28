@@ -4,6 +4,7 @@ import re
 from fastapi import HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.domain.catalog.offers import verified_offers
 from app.domain.catalog.product import Product
 from app.domain.order.ports.trade_store import TradeStoreError
 from app.presentation.confirmations import confirmation_error
@@ -49,34 +50,19 @@ async def _page_quotes(store, products: list[Product]) -> dict[tuple[str, str], 
     except TradeStoreError:
         return {}
 
-    quotes = {}
-    for row in rows:
-        if not isinstance(row, dict):
-            return {}
-        product_id, sku_id = row.get("product_id"), row.get("sku_id")
-        if not isinstance(product_id, str) or not isinstance(sku_id, str):
-            return {}
-        key = (product_id, sku_id)
-        if key not in expected or key in quotes:
-            return {}
-        if row.get("available") is False:
-            quotes[key] = {"status": "unavailable"}
-            continue
-        price, currency, stock = row.get("unit_price_minor"), row.get("currency"), row.get("stock")
-        if (row.get("available") is not True or type(price) is not int or price <= 0 or
-                not isinstance(currency, str) or not re.fullmatch(r"[A-Z]{3}", currency) or
-                type(stock) is not int or stock < 0):
-            return {}
-        quotes[key] = {"status": "in_stock" if stock else "sold_out",
-                       "unit_price_minor": price, "currency": currency, "stock": stock}
-    # 缺少规格的报价回执与明确不可售是两种状态。
-    return quotes if quotes.keys() == expected else {}
+    verified, _ = verified_offers(rows, expected)
+    return {key: ({"status": "in_stock" if row["stock"] else "sold_out",
+                   "unit_price_minor": row["unit_price_minor"], "currency": row["currency"], "stock": row["stock"]}
+                  if row["available"] else {"status": "unavailable"})
+            for key, row in verified.items()}
 
 
-def _catalog_item(product: Product, quotes: dict[tuple[str, str], dict]) -> dict:
+def _catalog_item(product: Product, quotes: dict[tuple[str, str], dict], requested=()) -> dict:
     sku_quotes = [(sku.sku_id, quotes.get((product.product_id, sku.sku_id), {"status": "pending"}))
                   for sku in product.skus]
-    default_sku_id, quote = min(sku_quotes, key=lambda item: {"in_stock": 0, "sold_out": 1}.get(item[1]["status"], 2))
+    # 精确规格即使暂时无报价或售罄，也保留选择，由买家决定是否换规格。
+    selected = next((item for item in sku_quotes if item[0].casefold() in requested), None)
+    default_sku_id, quote = selected or min(sku_quotes, key=lambda item: {"in_stock": 0, "sold_out": 1}.get(item[1]["status"], 2))
     return {
         "product_id": product.product_id,
         "title": product.title,
@@ -116,15 +102,18 @@ def register_catalog_routes(api, get_repo, get_store):
         entries = get_repo().catalog_entries()
         categories = sorted({_category(product) for product in entries if _category(product)})
         terms = q.casefold().split()
+        requested = {term for term in terms if re.fullmatch(r"p[0-9]+-s[0-9]+", term)}
         selected_category = category.strip()
         matched = sorted(
             (product for product in entries
-             if (not selected_category or _category(product) == selected_category) and _matches(product, terms)),
+             if (not selected_category or _category(product) == selected_category)
+             and (not requested or requested.issubset({sku.sku_id.casefold() for sku in product.skus}))
+             and _matches(product, terms)),
             key=lambda product: product.product_id,
         )
         offset = (page - 1) * page_size
         products = matched[offset:offset + page_size]
         quotes = await _page_quotes(get_store(), products)
         response.headers["Cache-Control"] = "no-store"
-        return {"items": [_catalog_item(product, quotes) for product in products], "categories": categories,
+        return {"items": [_catalog_item(product, quotes, requested) for product in products], "categories": categories,
                 "total": len(matched), "page": page, "page_size": page_size}

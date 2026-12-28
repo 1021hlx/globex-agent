@@ -1,6 +1,8 @@
 """所有买家入口共用身份与会话归属检查；严格模式不接收 query 中的 token。"""
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 from fastapi import HTTPException, Request, WebSocket
 
 from app.domain.session.ports.session_store import SessionNotFound, SessionOwnerMismatch, SessionStoreError
@@ -65,6 +67,25 @@ async def require_session(request: Request | WebSocket, buyer_id: str, session_i
         raise session_error(error) from error
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@asynccontextmanager
+async def trade_write(request: Request, buyer_id: str, session_id: str, *, create=True):
+    """交易写入与同进程删除互斥。已删除会话仍可查看原订单。"""
+    await require_session(request, buyer_id, session_id, create=create)
+    factory = getattr(request.app.state, "history_runtime", None)
+    runtime = factory() if factory else None
+    if runtime is None:
+        yield
+        return
+    from app.infrastructure.ag_ui_journal import JournalNotFound
+    from app.infrastructure.session_history import SessionHistory
+    async with runtime.journal.trade_lock(buyer_id, session_id):
+        try:
+            await SessionHistory(runtime.journal).require_visible(buyer_id, session_id)
+        except JournalNotFound as error:
+            raise HTTPException(409, "会话已删除，请在新的选购中继续。") from error
+        yield
 
 
 async def require_task(request: Request, buyer_id: str, task_id: str) -> None:

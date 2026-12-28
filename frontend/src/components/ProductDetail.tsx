@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ProductCard } from "../types";
 import Icon from "./Icon";
 import { ProductImageCaption } from "./CatalogMedia";
+import { skuOffer } from "../lib/skuOffer";
 import Modal from "./Modal";
 import { money, ProductImage } from "./ProductCards";
 import "./productDetail.css";
@@ -27,6 +28,7 @@ export default function ProductDetail({
 }) {
   const [product,setProduct]=useState(initialProduct);
   const [sharedBySku,setSharedBySku]=useState<Record<string,SharedMediaRef[]>>({});
+  const [pending,setPending]=useState<Set<string>>(new Set());
   const [sharedImage,setSharedImage]=useState("");
   const [imageError,setImageError]=useState("");
   const [quoteState,setQuoteState]=useState(request?"loading":"ready"),[quoteError,setQuoteError]=useState("");
@@ -35,19 +37,22 @@ export default function ProductDetail({
     let active=true;setQuoteState("loading");setQuoteError("");setSharedBySku({});
     void request("/offers","POST",{items:initialProduct.skus.map(sku=>({product_id:initialProduct.product_id,sku_id:sku.sku_id}))}).then(reply=>{
       if(!Array.isArray(reply.items))throw new Error("当前报价格式无效");
+      const unknown=new Set<string>();
+      const media:Record<string,SharedMediaRef[]>={};
       const skus=initialProduct.skus.map(sku=>{
-        const offer=reply.items.find((row:any)=>row.product_id===initialProduct.product_id&&row.sku_id===sku.sku_id);
-        if(offer?.available!==true)return {...sku,stock:0,price_major:Number.NaN};
-        if(!Number.isSafeInteger(offer.unit_price_minor)||offer.unit_price_minor<=0||!Number.isSafeInteger(offer.stock)||offer.stock<0||typeof offer.currency!=="string"||!/^[A-Z]{3}$/.test(offer.currency))throw new Error("当前报价格式无效");
+        const result=skuOffer(reply.items, initialProduct.product_id, sku.sku_id);
+        if(result.status!=="verified"){
+          if(result.status==="pending")unknown.add(sku.sku_id);
+          return {...sku,stock:0,price_major:Number.NaN,sales_channels:undefined};
+        }
+        const {offer}=result;
+        if(Array.isArray(offer.media_refs)){
+          media[sku.sku_id]=offer.media_refs.filter((ref:SharedMediaRef)=>ref?.item_id===offer.item_id&&/^asset-[0-9a-f]{64}$/.test(ref.asset_id));
+        }
         return {...sku,stock:offer.stock,price_major:offer.unit_price_minor/100,currency:offer.currency,sales_channels:offer.sales_channels};
       });
       if(active){
-        const media:Record<string,SharedMediaRef[]>={};
-        for(const offer of reply.items){
-          if(offer?.available!==true||!Array.isArray(offer.media_refs))continue;
-          media[offer.sku_id]=offer.media_refs.filter((ref:SharedMediaRef)=>ref?.item_id===offer.item_id&&/^asset-[0-9a-f]{64}$/.test(ref.asset_id));
-        }
-        setSharedBySku(media);setProduct({...initialProduct,skus,landed_price:undefined});setQuoteState("ready");
+        setPending(unknown);setSharedBySku(media);setProduct({...initialProduct,skus,landed_price:undefined});setQuoteState("ready");
       }
     }).catch(error=>{if(active){setQuoteState("error");setQuoteError(error instanceof Error?error.message:"暂时无法读取当前报价");}});
     return()=>{active=false;};
@@ -96,7 +101,7 @@ export default function ProductDetail({
             <h2>{product.title}</h2>
             <div className="detail-price-row">
               <strong className="detail-price">
-                {!quoteReady ? "报价待确认" : !Number.isFinite(price) ? "不可售" :
+                {!quoteReady || pending.has(skuId) ? "报价待确认" : !Number.isFinite(price) ? "不可售" :
                   money(price, sku?.currency ?? product.currency)}
               </strong>
               <span className="detail-price-kind">当前规格商品价</span>
@@ -123,7 +128,7 @@ export default function ProductDetail({
                 />
                 <span>{item.spec}</span>
                 <small>
-                  {!quoteReady ? "库存待确认" : !Number.isFinite(item.price_major) ? "不可售" :
+                  {!quoteReady || pending.has(item.sku_id) ? "报价待确认" : !Number.isFinite(item.price_major) ? "不可售" :
                     item.stock > 0 ? `可用 ${item.stock}` : "售罄"}
                 </small>
               </label>
@@ -214,7 +219,7 @@ export default function ProductDetail({
           <button
             className="detail-compare"
             aria-label="用当前规格比较"
-            disabled={!quoteReady || !Number.isFinite(price)}
+            disabled={!quoteReady || !sku || !Number.isFinite(price)}
             onClick={() =>
               onCompare(
                 sku

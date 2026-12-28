@@ -9,6 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 import time
+from weakref import WeakValueDictionary
 from typing import Any
 
 import aiosqlite
@@ -61,6 +62,11 @@ class AGUIJournal:
         self.learning_versions = learning_versions or {}
         self._initialized = False
         self._init_lock = asyncio.Lock()
+        self._trade_locks = WeakValueDictionary()
+
+    def trade_lock(self, buyer, session):
+        # 调用方与等待方持有强引用。网络请求期间不占用 SQLite 写事务。
+        return self._trade_locks.setdefault((buyer, session), asyncio.Lock())
 
     async def initialize(self):
         async with self._init_lock:
@@ -95,6 +101,8 @@ class AGUIJournal:
                   last_seq INTEGER NOT NULL DEFAULT 0, stop_requested INTEGER NOT NULL DEFAULT 0,
                   created_at REAL NOT NULL, updated_at REAL NOT NULL);
                 CREATE INDEX IF NOT EXISTS agui_run_session ON agui_runs(session_id,status);
+                CREATE INDEX IF NOT EXISTS agui_history_page ON agui_runs(session_id,buyer_id,created_at);
+                CREATE INDEX IF NOT EXISTS agui_expiring ON agui_runs(lease_until) WHERE status='running';
                 CREATE TABLE IF NOT EXISTS agui_events (
                   run_id TEXT NOT NULL, seq INTEGER NOT NULL, event_json TEXT NOT NULL,
                   PRIMARY KEY(run_id,seq));
@@ -340,14 +348,26 @@ class AGUIJournal:
         async with self._db(True) as db:
             await self._recover(db, time.time())
 
+    @asynccontextmanager
+    async def _read_snapshot(self):
+        # 普通读取只持有 WAL 快照。发现过期租约时先关闭读事务，再按原逻辑恢复。
+        async with self._db() as db:
+            await db.execute("BEGIN")
+            if not await self._one(db, "SELECT 1 FROM agui_runs WHERE status='running' AND lease_until<=? LIMIT 1",
+                                   (time.time(),)):
+                yield db
+                return
+        await self.recover_expired()
+        async with self._db() as db:
+            await db.execute("BEGIN")
+            yield db
+
     async def run(self, run_id, buyer_id, session_id=None):
-        async with self._db(True) as db:
-            await self._recover(db, time.time())
+        async with self._read_snapshot() as db:
             return self._run(self._owned(await self._one(db, "SELECT * FROM agui_runs WHERE run_id=?", (run_id,)), buyer_id, session_id))
 
     async def events(self, run_id, buyer_id, after=0, limit=200):
-        async with self._db(True) as db:
-            await self._recover(db, time.time())
+        async with self._read_snapshot() as db:
             row = self._owned(await self._one(db, "SELECT * FROM agui_runs WHERE run_id=?", (run_id,)), buyer_id)
             if after < 0 or after > row["last_seq"]:
                 raise JournalConflict("事件游标超出该运行范围")
@@ -412,36 +432,66 @@ class AGUIJournal:
             await self._append(db, row, events)
 
     async def sessions(self, buyer_id):
-        async with self._db(True) as db:
-            await self._recover(db, time.time())
+        async with self._read_snapshot() as db:
             # 这里只返回轻量目录，不能静默隐藏第 101 个及更早的会话。
             async with db.execute("SELECT session_id,title,updated_at,last_run_id FROM agui_sessions WHERE buyer_id=? ORDER BY updated_at DESC", (buyer_id,)) as cursor:
                 return [{"id": row["session_id"], "title": row["title"], "updatedAt": int(row["updated_at"] * 1000), "runId": row["last_run_id"], "source": "server"} for row in await cursor.fetchall()]
 
-    async def session(self, session_id, buyer_id):
-        async with self._db(True) as db:
-            await self._recover(db, time.time())
+    async def session(self, session_id, buyer_id, *, limit=None, before=None):
+        async with self._read_snapshot() as db:
             row = self._owned(await self._one(db, "SELECT * FROM agui_sessions WHERE session_id=?", (session_id,)), buyer_id)
-            run = self._run(await self._one(db, "SELECT * FROM agui_runs WHERE run_id=?", (row["last_run_id"],)))
-            # sessions.messages_json 是下一轮使用的滑动窗口，不是页面完整历史。
-            # 旧版本已保留每轮最终投影；按持久顺序合并即可恢复，无需重写原始数据。
+            if await self._one(db,"SELECT 1 FROM deleted_session_history WHERE session_id=? AND buyer_id=?",
+                               (session_id,buyer_id)):
+                raise JournalNotFound("该会话已删除，请开启新的选购。")
+            run = None if before else self._run(await self._one(db, "SELECT * FROM agui_runs WHERE run_id=?", (row["last_run_id"],)))
+            args = [session_id, buyer_id]
+            clause = ""
+            if before:
+                position = await self._one(db, "SELECT created_at,rowid FROM agui_runs WHERE session_id=? AND buyer_id=? AND run_id=?",
+                                           (*args, before))
+                if not position:
+                    raise JournalNotFound("该会话中没有对应的历史游标")
+                clause = " AND (created_at,rowid)<(?,?)"
+                args.extend(position)
+            older = None
             messages, product_history, activities, pending_activities = {}, [], [], {}
-            async with db.execute(
-                "SELECT run_id,projection_json,input_json,created_at,updated_at FROM agui_runs "
-                "WHERE session_id=? AND buyer_id=? ORDER BY created_at,rowid",
-                (session_id, buyer_id),
-            ) as cursor:
-                async for saved in cursor:
+
+            def apply_decisions(decisions, created_at):
+                # 决议只收口旧确认卡，不表示实际执行成功。
+                for decision in decisions or []:
+                    approved = decision.get("status") != "cancelled" and (decision.get("payload") or {}).get("approved") is True
+                    for activity in pending_activities.pop(decision["interruptId"], []):
+                        activity.update(status="approved" if approved else "cancelled", finishedAt=int(created_at * 1000),
+                                        resultSummary="已批准，执行结果见后续步骤。" if approved else "你已拒绝此操作。")
+
+            # 分页按逆序定位，多取一轮判断是否还有上一页。旧接口保持顺序流式读取。
+            query = ("SELECT run_id,projection_json,json_extract(input_json,'$.resume') AS decisions,created_at,updated_at "
+                     "FROM agui_runs WHERE session_id=? AND buyer_id=?" + clause)
+            if limit:
+                query += " ORDER BY created_at DESC,rowid DESC LIMIT ?"
+                args.append(limit + 1)
+            else:
+                query += " ORDER BY created_at,rowid"
+            async with db.execute(query, args) as cursor:
+                rows = await cursor.fetchall() if limit else None
+                if rows and len(rows) > limit:
+                    older = rows[limit-1]["run_id"]
+                    rows = rows[:limit]
+
+                async def page_rows():
+                    if rows is None:
+                        async for item in cursor:
+                            yield item
+                    else:
+                        for item in reversed(rows):
+                            yield item
+
+                async for saved in page_rows():
                     projection = json.loads(saved["projection_json"])
-                    # 只用已受归属和请求指纹校验的原生 resume 决议收口旧确认卡。
-                    # “已批准”仅表示决议，实际执行结果保留在后续运行；不改写历史事件。
-                    for decision in json.loads(saved["input_json"]).get("resume") or []:
-                        approved = decision.get("status") != "cancelled" and (decision.get("payload") or {}).get("approved") is True
-                        for activity in pending_activities.pop(decision["interruptId"], []):
-                            activity.update(status="approved" if approved else "cancelled",
-                                            finishedAt=int(saved["created_at"] * 1000),
-                                            resultSummary="已批准，执行结果见后续步骤。" if approved else "你已拒绝此操作。")
+                    apply_decisions(json.loads(saved["decisions"] or "[]"), saved["created_at"])
                     for message in projection["messages"]:
+                        if limit and message.get("runId") and message["runId"] != saved["run_id"]:
+                            continue
                         original_run = messages.get(message["id"], {}).get("runId") or saved["run_id"]
                         messages[message["id"]] = {**message, "runId": message.get("runId") or original_run}
                     # 原生公开活动已经过适配器白名单处理，不回查原始参数/工具正文。
@@ -458,6 +508,23 @@ class AGUIJournal:
                     if products and saved["run_id"] != row["last_run_id"]:
                         product_history.append({"runId": saved["run_id"], "products": products,
                                                 "updatedAt": int(saved["updated_at"] * 1000)})
+            page = {"id": session_id, "messages": list(messages.values()), "activities": activities,
+                    "productHistory": product_history, "olderCursor": older}
+            if before:
+                # 审批结果可能在更新的页中。只读决议，不回传新页的正文或覆盖当前状态。
+                if pending_activities:
+                    async with db.execute("""SELECT created_at,json_extract(input_json,'$.resume') FROM agui_runs
+                        WHERE session_id=? AND buyer_id=? AND (created_at,rowid)>=(?,?)
+                        ORDER BY created_at,rowid""", (session_id,buyer_id,*position)) as cur:
+                        async for decision_time, decisions in cur:
+                            apply_decisions(json.loads(decisions or "[]"), decision_time)
+                            if not pending_activities:
+                                break
+                return page
+            if limit and run["status"] != "running":
+                # 返回投影不携带额外滑动窗口，持久化的恢复请求保持原样。
+                run["messages"] = page["messages"]
+                run["input"]["messages"] = [m for m in page["messages"] if m["role"] == "user"][-1:]
             # 只回传最近 80 条事件的安全元数据，不暴露工具参数、结果或推理原文。
             async with db.execute(
                 "SELECT r.run_id,e.seq,json_extract(e.event_json,'$.type') AS type,"
@@ -472,7 +539,5 @@ class AGUIJournal:
                            "timestamp": item["timestamp"]} for item in await cursor.fetchall()]
             state = json.loads(row["state_json"])
             state.setdefault("activities", [])
-            return {"id": session_id, "title": row["title"], "messages": list(messages.values()),
-                    "activities": activities,
-                    "productHistory": product_history, "events": events[::-1],
+            return {**page, "title": row["title"], "events": events[::-1],
                     "state": state, "run": run, "updatedAt": int(row["updated_at"] * 1000)}

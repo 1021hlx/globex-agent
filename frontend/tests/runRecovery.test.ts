@@ -429,3 +429,29 @@ it("自动化新增会话刷新目录后可以打开，不覆盖当前对话或�
   await waitUntil(()=>client.getSnapshot().messages[0]?.content==='new-auto');
   expect(client.getSnapshot().history.find(item=>item.id==='new-auto')?.origin).toBe('automation');
 });
+
+it("向前加载历史按游标合并，切换会话后丢弃迟到页",async()=>{
+  let release!: (response:Response)=>void;
+  const calls:string[]=[];
+  const msg=(id:string)=>({id,role:"user",content:id,runId:id});
+  const client=new CommerceClient({url:"/commerce/ag-ui/run",fetch:async url=>{
+    if(url.includes("/sessions?"))return json({sessions:["s1","s2"].map((id,i)=>({id,title:id,updatedAt:5-i}))});
+    if(!url.includes("/sessions/"))return json({});
+    calls.push(url);
+    if(url.includes("before=r2"))return new Promise(resolve=>{release=resolve;});
+    if(url.includes("before=r3"))return json({id:"s1",messages:[msg("r2")],olderCursor:"r2"});
+    const id=url.includes("/s2")?"s2":"s1";
+    return json({id,run:{runId:"r3",threadId:id,status:"completed",state:{},messages:[msg("r3")]},
+      messages:[msg("r3")],olderCursor:id==="s1"?"r3":null});
+  }});
+  await client.initialize();
+  expect(calls[0]).toContain("limit=24");
+  await client.loadOlder();
+  expect(client.getSnapshot().messages.map(m=>m.id)).toEqual(["r2","r3"]);
+  const old=client.loadOlder();
+  client.setSession("s2");
+  release(json({id:"s1",messages:[msg("r1")],olderCursor:null}));
+  await old;
+  await waitUntil(()=>client.getSnapshot().sessionId==="s2" && client.getSnapshot().messages.length===1);
+  expect(client.getSnapshot().messages[0].id).toBe("r3");
+});

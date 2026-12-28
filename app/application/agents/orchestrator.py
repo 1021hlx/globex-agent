@@ -25,7 +25,8 @@ import json
 import logging
 import time
 import uuid
-from contextlib import AsyncExitStack, aclosing
+from collections import OrderedDict
+from contextlib import AsyncExitStack, aclosing, asynccontextmanager
 from dataclasses import dataclass
 from contextvars import ContextVar
 from typing import Any, Awaitable, Callable, Optional
@@ -151,7 +152,12 @@ class MainAgentOrchestrator:
         # 会话内已注入的偏好快照，变化时才重新注入，避免每轮重复填充上下文
         self._injected_preferences: dict[str, str] = {}
         # 两种 HTTP 入口共用锁，防止同进程并发修改同一个 AgentState。
-        self._session_locks: dict[str, asyncio.Lock] = {}
+        # 计数包含排队者。显式解绑，避免取消异常的 traceback 延长锁表寿命。
+        self._session_locks = {}
+        self._session_users = {}
+        self._idle_sessions = OrderedDict()
+        self._idle_limit = 32
+        self._idle_seconds = 900
         self._native_observer: ContextVar[Callable[[Any], None] | None] = ContextVar(
             "globex_native_event_observer", default=None,
         )
@@ -192,6 +198,51 @@ class MainAgentOrchestrator:
             self._bus.publish(session_id, "error", {"message": "输出审核命中内部信息，已脱敏后下发"})
         return cleaned
 
+    def _drop_unused_lock(self, key):
+        lock = self._session_locks.get(key)
+        if lock is not None and not lock.locked() and key not in self._session_users:
+            self._session_locks.pop(key)
+
+    async def session_finished(self, session_id):
+        """仅回收已结束的会话副本。下次访问按原有持久状态和执行票据恢复。"""
+        self._drop_unused_lock(session_id)
+        self._injected_preferences.pop(session_id, None)
+        self._idle_sessions.pop(session_id, None)
+        agents = getattr(self._sessions, "_agents", {})
+        if session_id not in self._session_users and session_id in agents:
+            self._idle_sessions[session_id] = time.monotonic()
+        # 在下一次请求结束时惰性清理，不为每个会话创建计时任务。
+        while self._idle_sessions:
+            key, since = next(iter(self._idle_sessions.items()))
+            if len(self._idle_sessions) <= self._idle_limit and time.monotonic() - since < self._idle_seconds:
+                break
+            self._idle_sessions.pop(key)
+            lock = self._session_locks.setdefault(key, asyncio.Lock())
+            if lock.locked() or key in self._session_users:
+                continue
+            try:
+                async with lock:
+                    await self._sessions.invalidate(key)
+            except Exception as exc:
+                logger.warning("会话客户端回收失败 (%s)", type(exc).__name__)
+            finally:
+                self._drop_unused_lock(key)
+
+    @asynccontextmanager
+    async def _session_scope(self, key):
+        lock = self._session_locks.setdefault(key, asyncio.Lock())
+        self._session_users[key] = self._session_users.get(key, 0) + 1
+        try:
+            async with lock:
+                self._idle_sessions.pop(key, None)
+                yield
+        finally:
+            self._session_users[key] -= 1
+            if not self._session_users[key]:
+                del self._session_users[key]
+                if not lock.locked():
+                    await self.session_finished(key)
+
     async def handle_intent(
         self,
         intent: SubmitIntentInput,
@@ -200,8 +251,7 @@ class MainAgentOrchestrator:
         fresh_session: bool = False,
         persistence_guard: Callable[[], bool] | None = None,
     ) -> SubmitIntentOutput:
-        lock = self._session_locks.setdefault(intent.shopping_session_id, asyncio.Lock())
-        async with lock, AsyncExitStack() as stack:
+        async with self._session_scope(intent.shopping_session_id), AsyncExitStack() as stack:
             if self._session_lease_factory is not None:
                 lease = await stack.enter_async_context(self._session_lease_factory(intent.shopping_session_id))
                 caller_guard = persistence_guard

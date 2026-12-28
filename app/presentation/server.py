@@ -41,7 +41,7 @@ from app.presentation.connection import ConnectionManager
 from app.presentation.confirmations import register_confirmation_routes, confirmation_error
 from app.presentation.ag_ui import register_ag_ui_routes
 from app.presentation.buyer_workspace import register_buyer_workspace_routes
-from app.presentation.identity import require_buyer, require_session, require_task, require_metrics_reader
+from app.presentation.identity import require_buyer, require_session, require_task, require_metrics_reader, trade_write
 from app.infrastructure.tracing import TracingASGIMiddleware, inject_task_context, install_log_correlation
 from app.presentation.dto import (
     CancelOrderRequest,
@@ -136,7 +136,7 @@ def build_app() -> FastAPI:
 
     # AG-UI 首版在本进程直跑；旧 intents 接口继续使用原有 Redis 队列语义。
     register_ag_ui_routes(api, lambda: container().orchestrator, lambda: container().confirmations,
-                         lambda: container().ag_ui_runtime)
+                         lambda: getattr(container(), "ag_ui_runtime", None))
     from app.presentation.context_workspace import register_context_routes
     register_context_routes(api, lambda: container().context_service)
     from app.presentation.model_workspace import register_model_routes
@@ -326,10 +326,10 @@ def build_app() -> FastAPI:
     @api.post("/commerce/orders/{order_id}/cancel")
     async def cancel_order_endpoint(request: Request, order_id: str, body: CancelOrderRequest) -> dict:
         body.buyer_id = await require_buyer(request, body.buyer_id)
-        await require_session(request, body.buyer_id, body.session_id, create=True)
         try:
-            return await container().cancel_order.execute(order_id, body.reason, buyer_id=body.buyer_id, session_id=body.session_id,
-                **({"request_id": body.request_id} if body.request_id else {}))
+            async with trade_write(request, body.buyer_id, body.session_id):
+                return await container().cancel_order.execute(order_id, body.reason, buyer_id=body.buyer_id, session_id=body.session_id,
+                    **({"request_id": body.request_id} if body.request_id else {}))
         except ValueError as err:
             raise confirmation_error(err) from err
 
