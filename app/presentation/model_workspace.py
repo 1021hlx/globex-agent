@@ -105,7 +105,7 @@ def parsed_body(schema, body):
 def management_allowed(request, buyer, settings):
     origin = request.headers.get('origin')
     origins = {value.rstrip('/') for value in settings.cors_origins}
-    if settings.identity_mode == 'demo':
+    if settings.identity_mode == 'demo' and not buyer.startswith('acct_'):
         origins |= {'http://localhost:5173', 'http://localhost:5174',
                     'http://127.0.0.1:5173', 'http://127.0.0.1:5174'}
         host = request.url.hostname

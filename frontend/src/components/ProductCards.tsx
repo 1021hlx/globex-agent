@@ -1,5 +1,6 @@
 import { memo, useState } from "react";
 import type { ProductCard } from "../types";
+import { productReasons, type Conditions } from "../lib/shoppingInsights";
 import Icon from "./Icon";
 import { useProductMedia, ProductImageCaption, type MediaProduct } from "./CatalogMedia";
 import "./compactProductCards.css";
@@ -47,6 +48,7 @@ export function ProductImage({
   );
 }
 interface ProductCardsProps {
+  conditions?: Conditions;
   products: ProductCard[];
   favoriteIds: Set<string>;
   comparedIds: Set<string>;
@@ -55,6 +57,7 @@ interface ProductCardsProps {
   onDetail: (product: ProductCard) => void;
 }
 function ProductCards({
+  conditions,
   products,
   favoriteIds,
   comparedIds,
@@ -137,6 +140,10 @@ function ProductCards({
                   到手价待目的地与规格确认
                 </div>
               )}
+              <details className="card-evidence">
+                <summary>为什么推荐</summary>
+                <ul>{productReasons(product, products, conditions).map(reason => <li key={reason}>{reason}</li>)}</ul>
+              </details>
               <div className="product-footer">
                 <label className="compare-check">
                   <input

@@ -27,16 +27,16 @@ class IdentityPolicy:
     clock: Callable[[], float] = field(default=time.time, repr=False, compare=False)
 
     def __post_init__(self) -> None:
-        if self.mode not in {"demo", "hmac"}:
-            raise ValueError("IDENTITY_MODE 仅支持 demo 或 hmac")
+        if self.mode not in {"demo", "hmac", "local"}:
+            raise ValueError("IDENTITY_MODE 仅支持 demo、local 或 hmac")
         if self.mode == "hmac" and len(self.secret.encode("utf-8")) < 32:
             raise ValueError("hmac 身份模式需要至少 32 字节的 IDENTITY_HMAC_SECRET")
 
     @classmethod
     def from_settings(cls, settings):
         policy = cls(mode=settings.identity_mode, secret=settings.identity_hmac_secret)
-        if policy.mode == "hmac" and not settings.session_owner_binding:
-            raise ValueError("hmac 严格模式必须启用 SESSION_OWNER_BINDING")
+        if policy.mode != "demo" and not settings.session_owner_binding:
+            raise ValueError(f"{policy.mode} 严格模式必须启用 SESSION_OWNER_BINDING")
         return policy
 
     def issue(self, buyer_id: str, *, ttl_seconds: int = 3600) -> str:

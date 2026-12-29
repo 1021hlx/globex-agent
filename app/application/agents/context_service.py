@@ -33,10 +33,10 @@ class ContextService:
         else:
             result, state_json = await self.store.context_view(session, buyer), None
         result['strategy'] = getattr(self.settings,'context_strategy','legacy')
-        result['usage'] = await self._snapshot_usage(session, buyer, result['revision'], state_json)
+        result['usage'] = await self._snapshot_usage(session, buyer, result['revision'], state_json, result)
         return result
 
-    async def _snapshot_usage(self, session, buyer, revision, state_json):
+    async def _snapshot_usage(self, session, buyer, revision, state_json, view):
         """完整已保存工作集的本地估算；不取执行权、不运行模型、不更改真实状态。"""
         registry = self.orchestrator._sessions
         factory = getattr(registry, '_main_factory', None)
@@ -47,6 +47,17 @@ class ContextService:
         try:
             from agentscope.state import AgentState
             state = AgentState.model_validate_json(state_json)
+            # legacy 仅在手动整理时持久化工作状态。用快照中可见的买家消息生成只读提示，
+            # 不回写会话，也不把工具或模型提到的价格当作买家预算。
+            if view['strategy'] == 'legacy':
+                from app.infrastructure.context_governance import merge_requirements
+                projection = {}
+                merge_requirements(projection, buyer, state.context)
+                view['conditions'] = {
+                    field: {key: value[key] for key in ('value', 'currency') if key in value}
+                    for field, value in projection['working']['constraints'].items()
+                    if field in ('budget', 'destination')
+                }
             if not state.context and not state.summary:
                 return None
             prompt_registry = getattr(registry, '_prompt_registry', None)

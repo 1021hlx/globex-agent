@@ -423,3 +423,24 @@ async def test_batch_scope_rejects_other_owner_and_resets_after_failure(tmp_path
                 fixture_agent(0), {'inputs': UserMsg('b', '第一批的报价')}, interrupted):
             pass
     assert lookup_batch_scope.get() is None
+
+def test_followup_updates_only_explicit_constraints_and_resets_new_goal():
+    agent = fixture_agent()
+    def turn(text):
+        update_working_state(agent, [UserMsg('b', text)])
+        return governance(agent)['working']['constraints']
+
+    turn("想买通勤背包，预算300元，寄到中国，比较P1001和P1002")
+    assert turn("再轻一点")["budget"]["value"] == "300"
+    changed = turn("预算改为400元，改寄日本")
+    assert changed["budget"]["value"] == "400"
+    assert changed["destination"]["value"] == "JP"
+    assert "purpose" in turn("可以取消预算吗？")
+    assert "budget" in turn("换个品类，买耳机，预算不变")
+    assert list(governance(agent)["working"]["constraints"]) == ["budget"]
+    assert governance(agent)["working"]["comparisons"] == []
+    assert not turn("不限预算")
+    turn("预算：900美元，寄到美国")
+    assert not turn("清空本次条件")
+    assert not turn("原预算200元，寄到中国，现在取消预算，清除收货国家")
+

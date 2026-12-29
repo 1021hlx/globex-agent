@@ -290,28 +290,45 @@ def requirement_statements(source):
 def update_working_state(agent, inputs):
     ctx = CommerceContext.current()
     if ctx is None: return
-    state = governance(agent)
+    merge_requirements(governance(agent), ctx.buyer_id, inputs)
+
+
+def merge_requirements(state, buyer_id, inputs):
     work = state.setdefault('working', {'constraints': {}, 'selected': [], 'excluded': [], 'comparisons': [], 'pending': []})
     for msg in inputs:
-        if getattr(msg, 'name', None) != ctx.buyer_id or getattr(msg, 'role', None) != 'user': continue
+        if getattr(msg, 'name', None) != buyer_id or getattr(msg, 'role', None) != 'user': continue
         source = msg.get_text_content()
         if not source: continue
         source_id = getattr(msg, 'id', None) or hashlib.sha256(source.encode()).hexdigest()
         if state.get('latest_user_id') == source_id: continue
         state['latest_user_id'] = source_id
         requirements = requirement_statements(source)
-        if not work.get('goal') or re.search(r'换个需求|换一类|新的需求|另外买|重新开始|现在想买|接下来买', requirements):
-            work.update(goal=source, constraints={}, selected=[], excluded=[], comparisons=[], pending=[])
-            work.pop('exclusion_reasons', None)
+        if not work.get('goal') or re.search(r'换个需求|换一类|换(?:个)?品类|新的需求|另外买|重新开始|现在想买|接下来买|清空(?:本次)?(?:需求|条件)', requirements):
+            old = work.get('constraints', {})
+            retained = {}
+            for field, label in [('budget', '预算'), ('destination', '收货国家|目的地')]:
+                if field in old and re.search(rf'(?:还是这个|沿用原|保留|沿用)(?:{label})|(?:{label})不变', requirements):
+                    retained[field] = old[field]
+            work.clear()
+            work.update(goal=source, constraints=retained, selected=[], excluded=[], comparisons=[], pending=[])
         work['latest_request'] = source
         work['source_message_id'] = source_id
-        budget = re.search(r'(?:预算|不超过|控制在|最多)\s*(?:改为|改成|调整为|提高到|降低到)?\s*(\d+(?:\.\d+)?)\s*(元|人民币|美元|美金|日元|欧元|CNY|USD|JPY|EUR)?', requirements, re.I)
-        if budget and (budget.group(2) or budget.group(0).startswith('预算')):
+        cleared = {}
+        for field, pattern in [('budget', r'(?:取消|清除|不限|不设)预算|预算不限'),
+                               ('destination', r'(?:取消|清除|不限)(?:收货国家|目的地)|(?:收货国家|目的地)不限')]:
+            for match in re.finditer(pattern, requirements):
+                cleared[field] = match.end()
+                work['constraints'].pop(field, None)
+        budgets = re.finditer(r'(?:预算|不超过|控制在|最多)\s*(?:[：:]|改为|改成|调整为|提高到|降低到)?\s*(\d+(?:\.\d+)?)\s*(元|人民币|美元|美金|日元|欧元|CNY|USD|JPY|EUR)?', requirements, re.I)
+        for budget in budgets:
+            if budget.start() < cleared.get('budget', 0) or (not budget.group(2) and not budget.group(0).startswith('预算')):
+                continue
             unit = budget.group(2)
             currency = {'元':'CNY','人民币':'CNY','美元':'USD','美金':'USD','日元':'JPY','欧元':'EUR'}.get(unit, unit.upper() if unit else None)
             work['constraints']['budget'] = {'value': budget.group(1), 'currency': currency or '待确认', 'scope':'本次选购', 'source':budget.group(0), 'message_id':source_id}
-        country = re.search(r'(?:收货国家|寄到|配送至|发往)\s*(?:[：:]|改为|改成|调整为)?\s*(中国|美国|日本|德国|英国|CN|US|JP|DE|GB)', requirements, re.I)
-        if country:
+        for country in re.finditer(r'(?:收货国家|寄到|配送至|发往|改寄到?)\s*(?:[：:]|改为|改成|调整为)?\s*(中国|美国|日本|德国|英国|CN|US|JP|DE|GB)', requirements, re.I):
+            if country.start() < cleared.get('destination', 0):
+                continue
             work['constraints']['destination'] = {'value': {'中国':'CN','美国':'US','日本':'JP','德国':'DE','英国':'GB'}.get(country.group(1),country.group(1).upper()), 'scope':'本次选购','source':country.group(0),'message_id':source_id}
         # 保留原话，不把规则识别结果当作用户授权或长期偏好。
         clauses = [s.strip() for s in re.split('[，,。；;\n]', requirements) if s.strip()]

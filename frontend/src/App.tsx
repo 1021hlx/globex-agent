@@ -8,6 +8,7 @@ import ShoppingForm from "./components/ShoppingForm";
 import { ToolApprovalCards } from "./components/ToolApprovalCards";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCommerceAgent } from "./hooks/useCommerceAgent";
+import type { Account } from "./components/AccountGateway";
 import { useVoiceInput } from "./hooks/useVoiceInput";
 import { VoiceInputButton, VoiceInputPreview } from "./components/VoiceInput";
 import { readProducts } from "./lib/commerceClient";
@@ -20,6 +21,7 @@ import type { ChatAttachment } from "./types";
 import EventTimeline from "./components/EventTimeline";
 import ProductCards, { ProductImage } from "./components/ProductCards";
 import ProductHistory from "./components/ProductHistory";
+import { PriceInbox, usePriceAlerts } from "./components/PriceWatch";
 import ProductDetail from "./components/ProductDetail";
 import ProductCatalog from "./components/ProductCatalog";
 import EvaluationWorkspace from "./components/EvaluationWorkspace";
@@ -34,7 +36,7 @@ import { CatalogMediaProvider } from "./components/CatalogMedia";
 import BuyerWorkspace from "./components/BuyerWorkspace";
 import { skillQueryDraft, submitSkillQuery } from "./lib/skills";
 
-type View = "shopping" | "catalog" | "evaluations" | "favorites" | "skills" | "preferences" | "orders" | "automations";
+type View = "alerts" | "shopping" | "catalog" | "evaluations" | "favorites" | "skills" | "preferences" | "orders" | "automations";
 const STARTERS = [
   "我想先逛逛旅行装备。请用“旅行装备”这个关键词一次搜索，返回 12 件候选，暂不扩展关键词或按子品类拆分搜索。收货国家中国，单件商品价格不超过 500 元人民币，运费和税费另列。先展示这批商品卡，再简要说明用途；符合条件不足 12 件时请如实说明。",
   "想买日常通勤耳机，帮我理一理选购思路。",
@@ -49,8 +51,11 @@ function readView(): View {
   } catch { /* 存储受限时使用首页。 */ }
   return "shopping";
 }
-export default function App() {
-  const agent = useCommerceAgent();
+export default function App({ account, accountAction, checkAccount }: {
+  account?: Account | null; accountAction?: () => void; checkAccount?: () => void;
+}) {
+  const agent = useCommerceAgent(account?.buyer_id, checkAccount);
+  const watch = usePriceAlerts(agent.workspaceRequest, !!account);
   const imageDraft = useImageAttachments(agent.sessionId, agent.uploadImage, agent.deleteImage);
   const imageInput = useRef<HTMLInputElement>(null);
   const [imageSearchEnabled, setImageSearchEnabled] = useState(false);
@@ -142,6 +147,8 @@ export default function App() {
     hasMessages:agent.messages.length>0,
     request:agent.workspaceRequest,
   });
+  const conditions = contextWorkspace.view?.conditions ?? contextWorkspace.view?.working?.constraints;
+  const budget = conditions?.budget, destination = conditions?.destination;
   const agentRunning = agent.status === "running";
   const busy = agentRunning || contextWorkspace.running;
   const earlierButton = useRef<HTMLButtonElement>(null);
@@ -215,13 +222,29 @@ export default function App() {
   )?.landed_price?.ship_to;
 
   const favoriteBusy = useRef(false);
+  const favoriteRevision = useRef(0);
   useEffect(() => {
-    let disposed=false;
-    void agent.workspaceRequest("/favorites").then(data => {
-      if (!disposed) setFavorites(readProducts(data.products));
-    }).catch(() => { if (!disposed) setToast("收藏暂时读取失败，请稍后刷新；数据库中的收藏仍保留。"); });
-    return () => {disposed=true;};
-  }, [agent.workspaceRequest]);
+    const loadFavorites = () => {
+      if (favoriteBusy.current) return;
+      const id = ++favoriteRevision.current;
+      void agent.workspaceRequest("/favorites").then(data => {
+        if (id === favoriteRevision.current) setFavorites(readProducts(data.products));
+      }).catch(() => { if (id === favoriteRevision.current) setToast("收藏暂时读取失败，请稍后刷新。"); });
+    };
+    const sync = () => { if (!document.hidden) loadFavorites(); };
+    loadFavorites();
+    if (account) {
+      window.addEventListener("focus", sync);
+      document.addEventListener("visibilitychange", sync);
+    }
+    const timer = account ? window.setInterval(sync,30000) : undefined;
+    return () => {
+      ++favoriteRevision.current;
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", sync);
+      window.clearInterval(timer);
+    };
+  }, [agent.workspaceRequest, account?.buyer_id]);
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(""), 2600);
@@ -382,6 +405,7 @@ export default function App() {
     (product: ProductCard) => {
       if (favoriteBusy.current) return;
       favoriteBusy.current=true;
+      ++favoriteRevision.current;
       const removing=favoriteIds.has(product.product_id);
       void agent.workspaceRequest("/favorites/"+encodeURIComponent(product.product_id),removing ? "DELETE" : "PUT",removing ? undefined : {product})
         .then(data => {setFavorites(readProducts(data.products));setToast(removing ? "已从心选收藏移除。" : "已保存到心选收藏。");})
@@ -424,6 +448,7 @@ export default function App() {
   );
   const renderCards = (products: ProductCard[]) => (
     <ProductCards
+      conditions={conditions}
       products={products}
       favoriteIds={favoriteIds}
       comparedIds={comparedIds}
@@ -466,12 +491,12 @@ export default function App() {
           {navItems.map((item) => (
             <button
               key={item.id}
-              className={`nav-item ${(view === item.id || (item.id === "orders" && view === "favorites")) ? "active" : ""}`}
+              className={`nav-item ${(view === item.id || (item.id === "orders" && (view === "favorites" || view === "alerts"))) ? "active" : ""}`}
               onClick={() => switchView(item.id)}
-              aria-current={(view === item.id || (item.id === "orders" && view === "favorites")) ? "page" : undefined}
+              aria-current={(view === item.id || (item.id === "orders" && (view === "favorites" || view === "alerts"))) ? "page" : undefined}
             >
               <Icon name={item.icon} />
-              {item.label}
+              {item.label}{item.id === "orders" && watch.reached > 0 && <small> · {watch.reached} 已达标</small>}
             </button>
           ))}
           <button className="nav-item sidebar-search-trigger" aria-haspopup="dialog" aria-expanded={historySearchOpen}
@@ -503,10 +528,10 @@ export default function App() {
         <div className="sidebar-bottom">
           <div className="sidebar-note"><span className="sidebar-note-icon"><Icon name="spark" /></span><div><strong>让选择，轻一点。</strong><p>找好物，也找到自己的偏好。</p></div></div>
           <div className="profile">
-            <span className="avatar">泡</span>
+            <span className="avatar">{account?.username.slice(0,1) ?? "泡"}</span>
             <span>
-              <span className="profile-name">{import.meta.env.VITE_BUYER_ID || "pao-coder"}</span>
-              <span className="profile-caption">每一次选择，都有新发现</span>
+              <span className="profile-name">{account?.username ?? (import.meta.env.VITE_BUYER_ID || "pao-coder")}</span>
+              <span className="profile-caption">{account ? "账号选购记录" : "教学模式"}</span>
             </span>
             <Icon name="leaf" />
           </div>
@@ -520,16 +545,25 @@ export default function App() {
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
               </button>
               <span className="mobile-brand-mark" aria-hidden="true"><Icon name="globe" /></span>
-              <div><div className="mobile-header-title">{view === "shopping" ? "Globex" : view === "favorites" ? "心选收藏" : view === "orders" ? "我的订单" : view === "skills" ? "扩展中心" : navItems.find(item => item.id === view)?.label}{view === "shopping" && <small>环球好物</small>}</div><div className="breadcrumb"><span>Globex</span><span>／</span><span>{view === "evaluations" ? "工程评测" : "环球好物"}</span></div>
-              <h1>{view === "shopping" ? agent.history.find(item => item.id === agent.sessionId)?.title ?? "新的选购" : navItems.find((item) => item.id === (view === "favorites" ? "orders" : view))?.label}</h1></div>
+              <div><div className="mobile-header-title">{view === "shopping" ? "Globex" : view === "favorites" ? "心选收藏" : view === "alerts" ? "降价提醒" : view === "orders" ? "我的订单" : view === "skills" ? "扩展中心" : navItems.find(item => item.id === view)?.label}{view === "shopping" && <small>环球好物</small>}</div><div className="breadcrumb"><span>Globex</span><span>／</span><span>{view === "evaluations" ? "工程评测" : "环球好物"}</span></div>
+              <h1>{view === "shopping" ? agent.history.find(item => item.id === agent.sessionId)?.title ?? "新的选购" : navItems.find((item) => item.id === (view === "favorites" || view === "alerts" ? "orders" : view))?.label}</h1></div>
             </div>
             <div className="topbar-actions">
+              {accountAction && <button className="account-action" type="button" onClick={accountAction} disabled={busy}>
+                {account ? "退出登录" : "登录 / 注册"}
+              </button>}
               <button className="mobile-history-button icon-button" aria-label="搜索选购历史" onClick={() => setHistorySearchOpen(true)}><Icon name="clock" /></button>
               <button className="mobile-new-button icon-button" aria-label="新建选购" onClick={newShopping} disabled={busy}><Icon name="plus" /></button>
               <div className="location"><Icon name="pin" />{landedDestination ? `配送至 ${landedDestination}` : "探索世界好物"}</div>
               <button className="atmosphere-toggle icon-button" title={atmosphere ? "关闭氛围背景" : "开启氛围背景"} aria-label={atmosphere ? "关闭氛围背景" : "开启氛围背景"} aria-pressed={atmosphere} onClick={() => setAtmosphere(!atmosphere)}><Icon name="spark" /></button>
             </div>
           </header>
+          {(view === "catalog" || view === "favorites") && compared.length > 0 &&
+            <div className="catalog-comparison">
+              <span>已选 {compared.length} 件{compared.length === 1 ? "，再选一件即可比较" : ""}</span>
+              <button type="button" disabled={compared.length < 2} onClick={() => setShowCompare(true)}>比较规格</button>
+              <button type="button" onClick={() => setCompared([])}>清空</button>
+            </div>}
           {view === "catalog" && <ProductCatalog request={agent.workspaceRequest} onDetail={setDetail} />}
           {view === "evaluations" && <EvaluationWorkspace initialTrace={traceTarget} />}
           {view === "shopping" && showProducts && <nav className="mobile-shopping-tabs" aria-label="选购内容切换">
@@ -537,17 +571,18 @@ export default function App() {
             <button aria-pressed={mobileShoppingPanel === "conversation"} onClick={() => { setMobileShoppingPanel("conversation"); autoScroll.current = false; window.scrollTo({ top: 0 }); }}><Icon name="chat" />选购对话</button>
           </nav>}
           {view === "automations" && <Automations sessionId={agent.sessionId} request={agent.workspaceRequest} onHistoryChanged={agent.refreshHistory} onOpenSession={id => { void agent.refreshHistory().then(() => openSession(id)); }} busy={busy} />}
-          {(view === "orders" || view === "favorites") && <section className="purchases-workspace" aria-label="订单与收藏">
+          {(view === "orders" || view === "favorites" || view === "alerts") && <section className="purchases-workspace" aria-label="订单与收藏">
             <div className="purchase-tabs" role="tablist" aria-label="订单与收藏切换">
               <button id="orders-tab" role="tab" aria-selected={view === "orders"} aria-controls="purchase-panel" onClick={() => switchView("orders")}><Icon name="order" />我的订单</button>
               <button id="favorites-tab" role="tab" aria-selected={view === "favorites"} aria-controls="purchase-panel" onClick={() => switchView("favorites")}><Icon name="heart" />心选收藏<span>{favorites.length}</span></button>
+              {account && <button id="alerts-tab" role="tab" aria-selected={view === "alerts"} aria-controls="purchase-panel" onClick={() => switchView("alerts")}>降价提醒<span>{watch.reached}</span></button>}
             </div>
-            <div id="purchase-panel" role="tabpanel" aria-labelledby={view === "orders" ? "orders-tab" : "favorites-tab"}>
-              {view === "orders" ? <MyOrders sessionId={agent.sessionId} request={agent.workspaceRequest} confirmations={agent.confirmations} busy={agent.confirmationBusy || busy} error={agent.confirmationError} onPrepare={agent.prepareCancel} onResolve={agent.resolveConfirmation} onRefresh={agent.refreshConfirmations} /> : <FavoritesList products={favorites} onDetail={setDetail} onRemove={toggleFavorite} onBrowse={() => switchView("shopping")} />}
+            <div id="purchase-panel" role="tabpanel" aria-labelledby={view+"-tab"}>
+              {view === "alerts" ? <PriceInbox watch={watch}/> : view === "orders" ? <MyOrders sessionId={agent.sessionId} request={agent.workspaceRequest} confirmations={agent.confirmations} busy={agent.confirmationBusy || busy} error={agent.confirmationError} onPrepare={agent.prepareCancel} onResolve={agent.resolveConfirmation} onRefresh={agent.refreshConfirmations} /> : <FavoritesList products={favorites} onDetail={setDetail} onRemove={toggleFavorite} onBrowse={() => switchView("shopping")} />}
             </div>
           </section>}
           {view === "skills" && <ExtensionsWorkspace onCreateWithAgent={() => { newShopping(); setInput("帮我创建一个扩展草稿："); }} sessionId={agent.sessionId} request={agent.workspaceRequest} busy={busy} onSkillsChanged={agent.refreshSkills} />}
-          {view === "preferences" && <BuyerWorkspace key={view} mode={view} busy={busy}
+          {view === "preferences" && <BuyerWorkspace key={view} mode={view} busy={busy} sync={!!account}
             request={agent.workspaceRequest} onSkillsChanged={agent.refreshSkills} />}
           {view === "shopping" && (
             <>
@@ -700,6 +735,21 @@ export default function App() {
                   <div className="loading-card" />
                 </div>
               )}
+              {!hiddenResults && agent.messages.length > 0 && !agentRunning && (
+                <details className="shopping-conditions">
+                  <summary>本次需求 · {budget?.value ? "预算 "+budget.value+" "+budget.currency : "补充预算"} · {destination?.value ? "配送至 "+destination.value : "补充收货国家"}</summary>
+                  <div>选择要调整的条件，编辑后发送。换品类时请重新确认要保留的条件。</div>
+                  {[
+                    ["修改预算","预算改为"], ["修改收货国家","收货国家改为"],
+                    ...(budget ? [["取消预算","不限预算"]] : []),
+                    ...(destination ? [["清除收货国家","清除收货国家"]] : []),
+                    ["换品类","换个品类，我想买"], ["清空条件","清空本次条件，重新开始选购。"],
+                  ].map(([title,text]) => <button key={title} type="button" disabled={busy} onClick={()=>{
+                    setInput(previous => previous.trim() ? previous+"，"+text : text);
+                    inputRef.current?.focus();
+                  }}>{title}</button>)}
+                </details>
+              )}
               {!hiddenResults && agent.messages.length > 0 && (
                 <div className="suggestions mobile-conversation-secondary">
                   <button
@@ -807,7 +857,7 @@ export default function App() {
               onClick={()=>submit([
                 input.trim(),
                 compared.length ? "正在比较的商品："+compared.map(p=>`${p.title}（${p.product_id}）`).join("、") : "",
-                "请根据本次选购目标，调用选购需求澄清工具，让我填写还缺少的必要条件；提交后再继续核验商品。",
+                "请根据本次选购目标和已有答案，调用选购需求澄清工具，只问仍会改变推荐结果的未知项，按重要性排序；提交后再继续核验商品。",
               ].filter(Boolean).join("\n"),selectedSkill)}>澄清选购需求</button>
             <DraftImages draft={imageDraft} disabled={busy}/>
             <SkillQueryInput
@@ -866,6 +916,8 @@ export default function App() {
         <ProductDetail
           key={detail.product_id}
           product={detail}
+          watch={watch}
+          login={!account ? accountAction : undefined}
           request={agent.workspaceRequest}
           busy={busy}
           onClose={() => setDetail(null)}
@@ -898,6 +950,7 @@ export default function App() {
       {showCompare && compared.length >= 2 && (
         <ProductComparison
           products={compared}
+          request={agent.workspaceRequest}
           onClose={() => {
             setShowCompare(false);
             setCompared([]);

@@ -1,0 +1,13 @@
+.account-page { min-height: 100dvh; display: grid; place-items: center; background: #f3f6fc; padding: 24px; color: #283650; }
+.account-page section { width: min(410px, 100%); padding: clamp(20px, 5vw, 36px); background: white; border: 1px solid #dbe2f2; }
+.account-page strong { color: #5a50c7; }
+.account-page h1 { font-size: 24px; margin: 24px 0 10px; }
+.account-page p { color: #586781; font-size: 14px; line-height: 1.7; }
+.account-page label { display: grid; gap: 6px; font-size: 14px; margin: 20px 0; }
+.account-page input { border: 1px solid #bbc6df; min-width: 0; padding: 12px; color: inherit; font-size: 16px; border-radius: 0; }
+.account-page button, .account-action { background: transparent; color: #5149af; border: 0; padding: 10px 0; font-size: 13px; border-radius: 0; }
+.account-page .account-primary { width: 100%; background: #564cc7; color: white; font-size: 16px; padding: 12px; }
+.account-page form div { display: flex; justify-content: space-between; gap: 8px; }
+.account-page [role=alert] { color: #ad3030; }
+.account-error { position: fixed; z-index: 50; bottom: 12px; right: 12px; padding: 12px; background: #fff; color: #a33; }
+.globex-workbench .topbar-actions .account-action { flex: none; display: inline-block; font-size: 13px; padding: 8px; border-radius: 0; }

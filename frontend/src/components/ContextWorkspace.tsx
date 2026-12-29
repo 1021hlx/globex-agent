@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { WorkspaceRequest } from './BuyerWorkspace';
 import './contextWorkspace.css';
+import type { Conditions } from '../lib/shoppingInsights';
 
 type Options={sessionId:string;busy:boolean;pending:boolean;hasMessages:boolean;request:WorkspaceRequest};
 type ContextUsage={
@@ -8,7 +9,7 @@ type ContextUsage={
  output_reserve:number;safety_reserve:number;saved_revision:number;
  source:'saved_context_estimate';model?:string;context_max?:number;counter_method?:string;
 };
-type View={revision:number;strategy?:string;summary?:string;usage?:ContextUsage|null;working?:{goal?:string;latest_request?:string;constraints?:Record<string,{source?:string;value?:string;currency?:string}>;selected?:string[];comparisons?:string[]};statistics?:{status?:string;before_tokens?:number;after_tokens?:number}};
+type View={conditions?:Conditions;revision:number;strategy?:string;summary?:string;usage?:ContextUsage|null;working?:{goal?:string;latest_request?:string;constraints?:Record<string,{source?:string;value?:string;currency?:string}>;selected?:string[];comparisons?:string[]};statistics?:{status?:string;before_tokens?:number;after_tokens?:number}};
 // 在 App 会话层调用，切到其它页面时仍继续恢复和轮询整理操作。
 export function useContextWorkspace({sessionId,busy,pending,hasMessages,request}:Options){
  const [view,setView]=useState<View|null>(null),[operation,setOperation]=useState(''),[checking,setChecking]=useState(true),[submitting,setSubmitting]=useState(false);

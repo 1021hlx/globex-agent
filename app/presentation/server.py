@@ -80,8 +80,22 @@ def build_app() -> FastAPI:
         application.state.identity_policy = getattr(c, "identity_policy", None)
         application.state.session_store = getattr(c, "session_store", None)
         application.state.session_owner_binding = getattr(getattr(c, "settings", None), "session_owner_binding", True)
+        from app.infrastructure.local_accounts import LocalAccounts
+        mode = getattr(application.state.identity_policy, "mode", "demo")
+        data_dir = getattr(getattr(c, "settings", None), "data_dir", None)
+        application.state.accounts = None
+        if mode == "local" or (mode == "demo" and os.getenv("GLOBEX_TEACHING_HTTP") == "1" and data_dir):
+            if not application.state.session_owner_binding:
+                raise RuntimeError("本地账号要求启用会话归属检查")
+            application.state.accounts = LocalAccounts(data_dir / "accounts.db")
         application.state.metrics_reader_buyers = getattr(getattr(c, "settings", None), "metrics_reader_buyers", ())
         state["connections"] = ConnectionManager(c.bus)
+        application.state.price_alerts = None
+        monitor = None
+        if data_dir and (application.state.accounts or mode == "hmac") and getattr(c, "product_repo", None):
+            from app.infrastructure.price_alerts import PriceAlerts
+            from app.application.price_watch import monitor_prices
+            application.state.price_alerts = PriceAlerts(data_dir / "price_alerts.db")
         await c.startup()
         if os.getenv("GLOBEX_TEACHING_HTTP") == "1" and getattr(c, "ag_ui_runtime", None):
             from app.infrastructure.turn_diagnostics import TurnWindow
@@ -96,8 +110,14 @@ def build_app() -> FastAPI:
             # 跨进程事件转发：不开这个任务，worker 产生的流式事件到不了前端
             state["forwarder"] = asyncio.create_task(_forward_remote_events(c))
         try:
+            if application.state.price_alerts:
+                monitor = asyncio.create_task(monitor_prices(application.state.price_alerts, c.product_repo, c.trade_store))
             yield
         finally:
+            if monitor:
+                monitor.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await monitor
             await speech_service.close()
             extension_service = getattr(getattr(getattr(getattr(c, 'orchestrator', None), '_sessions', None), '_main_factory', None), 'extension_service', None)
             if extension_service is not None:
@@ -111,6 +131,8 @@ def build_app() -> FastAPI:
             await c.shutdown()
 
     api = FastAPI(title="Globex 跨境电商 Agent", version="0.4.0", lifespan=lifespan)
+    from app.presentation.accounts import register_account_routes
+    register_account_routes(api)
     if os.getenv("GLOBEX_TEACHING_HTTP") == "1":
         from app.presentation.teaching_http import TeachingHTTPTracing
         from app.presentation.online_traces import register_online_traces
@@ -147,6 +169,8 @@ def build_app() -> FastAPI:
     from app.presentation.central_catalog import register_catalog_routes, register_offer_routes
     register_offer_routes(api, lambda: container().trade_store)
     register_catalog_routes(api, lambda: container().product_repo, lambda: container().trade_store)
+    from app.presentation.price_alerts import register_price_routes
+    register_price_routes(api, lambda: container().product_repo, lambda: container().trade_store)
     from app.presentation.central_media import register_central_media_routes
     register_central_media_routes(api, lambda: container().trade_store)
     from app.presentation.central_payments import register_payment_routes

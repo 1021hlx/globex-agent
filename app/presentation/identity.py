@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import asyncio
 
 from fastapi import HTTPException, Request, WebSocket
 
 from app.domain.session.ports.session_store import SessionNotFound, SessionOwnerMismatch, SessionStoreError
 from app.infrastructure.identity import IdentityError, IdentityPolicy, buyer_identity
+from app.infrastructure.local_accounts import ACCOUNT_PREFIX, COOKIE
 
 
 def identity_policy(request: Request | WebSocket) -> IdentityPolicy:
@@ -42,6 +44,17 @@ async def require_buyer(request: Request | WebSocket, claimed_buyer: str) -> str
         if verified != claimed:
             raise HTTPException(status_code=403, detail="请求买家与签名身份不一致")
         return verified
+    token = request.cookies.get(COOKIE)
+    if policy.mode == "local" or token or (isinstance(claimed_buyer, str) and claimed_buyer.strip().startswith(ACCOUNT_PREFIX)):
+        accounts = getattr(request.app.state, "accounts", None)
+        account = await asyncio.to_thread(accounts.lookup, token) if accounts else None
+        if not account:
+            raise HTTPException(401, "登录已过期，请重新登录")
+        if account["buyer_id"] != claimed_buyer:
+            raise HTTPException(403, "请求与当前账号不符")
+        if isinstance(request, Request) and request.method != "GET" and request.headers.get("x-globex-account") != "1":
+            raise HTTPException(403, "需要账号请求头")
+        return account["buyer_id"]
     try:
         return buyer_identity(claimed_buyer)
     except IdentityError as error:
@@ -57,7 +70,7 @@ async def require_session(request: Request | WebSocket, buyer_id: str, session_i
     store = getattr(request.app.state, "session_store", None)
     if store is None:
         # 独立演示路由可以不配置持久层；严格运行态绝不降级跳过归属检查。
-        if identity_policy(request).mode == "hmac":
+        if identity_policy(request).mode != "demo" or buyer_id.startswith(ACCOUNT_PREFIX):
             raise HTTPException(status_code=503, detail="会话归属存储未就绪")
         return
     try:

@@ -1,0 +1,17 @@
+.globex-workbench .product-comparison .comparison-scroll,
+.globex-workbench .product-comparison .compare-table th > *,
+.globex-workbench .modal:has(.product-comparison),
+.globex-workbench .compact-product-grid .product-card,
+.globex-workbench .compact-product-grid .product-visual { border-radius: 0; }
+.card-evidence { font-size: 12px; line-height: 1.6; margin-top: 8px; overflow-wrap: anywhere; }
+.card-evidence summary { cursor: pointer; color: #5049ad; }
+.card-evidence ul { margin: 5px 0; padding-left: 15px; color: #455570; }
+.compare-insight { padding: 12px 14px; margin-top: 12px; background: #f1f3ff; border-left: 3px solid #655dd2; color: #353974; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
+.compare-controls { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; font-size: 13px; color: #46516e; }
+.compare-controls button { color: #5049ad; background: none; padding: 7px 0; border: 0; }
+.price-gap { display: block; color: #4e48a3; }
+.catalog-comparison { display:flex; align-items:center; gap:10px; padding:10px; background:#f1f3ff; font-size:13px; color:#353974; }
+.catalog-comparison span { flex:1; }
+.globex-workbench .catalog-comparison button { border:1px solid #cccfea; background:white; border-radius:0; color:#5046b8; padding:7px; }
+.globex-workbench :is(.drawer,.modal):has(.price-watch,.product-comparison) :is(button,.sku-picker label,.detail-thumbnail,.detail-image,.drawer-note),
+.globex-workbench .drawer:has(.price-watch) { border-radius:0; }

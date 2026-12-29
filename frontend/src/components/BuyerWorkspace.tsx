@@ -6,9 +6,9 @@ import "./buyerWorkspace.css";
 type PersonalSkill = { id: string; version: string; title: string; description: string; body: string };
 type Preference = { memory_id?: string; version?: number; source_kind?: string; source_ref?: string; kind: "like" | "dislike"; statement: string };
 export type WorkspaceRequest = (path: string, method?: string, body?: Record<string, unknown>) => Promise<Record<string, unknown>>;
-type Props = { mode: "skills" | "preferences"; busy: boolean; request: WorkspaceRequest; onSkillsChanged: () => Promise<void> };
+type Props = { mode: "skills" | "preferences"; sync?: boolean; busy: boolean; request: WorkspaceRequest; onSkillsChanged: () => Promise<void> };
 
-export default function BuyerWorkspace({ mode, busy, request, onSkillsChanged }: Props) {
+export default function BuyerWorkspace({ mode, busy, request, onSkillsChanged, sync }: Props) {
   const [skillEditorOpen, setSkillEditorOpen] = useState(false);
   const [preferenceEditorOpen, setPreferenceEditorOpen] = useState(false);
   const [mobile, setMobile] = useState(() => typeof window !== "undefined" && window.innerWidth <= 600);
@@ -46,6 +46,13 @@ export default function BuyerWorkspace({ mode, busy, request, onSkillsChanged }:
     finally { if (current === revision.current) setLoading(false); }
   }, [mode, request]);
   useEffect(() => { void refresh(); return () => { revision.current++; }; }, [refresh, busy]);
+  useEffect(() => {
+    if (!sync || saving || busy || loading || original || statement || deleting || preferenceEditorOpen) return;
+    const read = () => { if (!document.hidden) void refresh(); };
+    window.addEventListener("focus", read);
+    const timer = window.setInterval(read, 30000);
+    return () => { window.removeEventListener("focus", read); window.clearInterval(timer); };
+  }, [sync, saving, busy, loading, original, statement, deleting, preferenceEditorOpen, refresh]);
   const editSkill = (skill: PersonalSkill | null) => {
     setSkillEditorOpen(true);
     setSelected(skill); setTitle(skill?.title ?? ""); setDescription(skill?.description ?? "");

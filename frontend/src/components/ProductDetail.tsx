@@ -6,6 +6,7 @@ import { skuOffer } from "../lib/skuOffer";
 import Modal from "./Modal";
 import { money, ProductImage } from "./ProductCards";
 import "./productDetail.css";
+import { PriceWatch, type Watch } from "./PriceWatch";
 
 type SharedMediaRef={asset_id:string;item_id:string;role:string;alt?:string};
 
@@ -17,7 +18,11 @@ export default function ProductDetail({
   onAsk,
   onPrepare,
   request,
+  watch,
+  login,
 }: {
+  watch?: Watch;
+  login?: () => void;
   product: ProductCard;
   busy: boolean;
   onClose: () => void;
@@ -135,6 +140,9 @@ export default function ProductDetail({
             ))}
           </fieldset>
         )}
+        {watch && request && quoteReady && sku && sku.stock > 0 && Number.isFinite(price) &&
+          <PriceWatch key={skuId} productId={product.product_id} skuId={skuId} currency={sku.currency ?? product.currency}
+            request={request} watch={watch} login={login}/>}
         <dl className="detail-specs">
           <div>
             <dt>商品编号</dt>

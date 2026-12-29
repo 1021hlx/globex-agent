@@ -1,0 +1,25 @@
+.price-inbox, .price-watch, .shopping-conditions { color:#36435f; font-size:13px; line-height:1.7; overflow-wrap:anywhere; }
+.price-inbox { padding:24px 0; }
+.price-inbox header, .price-inbox article, .price-option, .price-watch form { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.price-inbox h2 { font-size:18px; margin:0; }
+.price-inbox article { border-top:1px solid #dce3f2; padding:16px 0; }
+.price-inbox article div, .price-watch label { display:grid; gap:4px; min-width:0; }
+.price-inbox small, .price-watch small { font-size:12px; color:#566686; font-weight:400; }
+.price-inbox b { color:#5046b8; }
+.price-watch, .shopping-conditions { margin:14px 0; border:1px solid #dfe4f2; padding:14px; background:#f8faff; }
+.price-watch h3 { font-size:14px; margin:0 0 6px; }
+.price-watch form { align-items:flex-end; margin:12px 0 4px; }
+.price-watch input { width:100%; padding:7px; border:1px solid #bdc7dd; border-radius:0; font-size:16px; }
+.price-option { padding:6px 0; border-bottom:1px solid #dfe4f2; }
+.price-option strong { white-space:nowrap; }
+.globex-workbench :is(.price-inbox,.price-watch,.shopping-conditions) button { background:white; color:#5046b8; padding:7px 10px; border:1px solid #cccfea; border-radius:0; flex-shrink:0; font-size:13px; }
+.globex-workbench .price-watch button { background:#574cba; color:white; border-color:#574cba; margin-top:6px; }
+.shopping-conditions summary { cursor:pointer; color:#5046b8; }
+.shopping-conditions button { margin:8px 6px 0 0; }
+.globex-workbench .purchase-tabs #alerts-tab, .globex-workbench .purchase-tabs #alerts-tab span { border-radius:0; }
+@media(max-width:650px){
+ .globex-workbench .purchases-workspace .purchase-tabs { gap:10px; flex-wrap:wrap; }
+ .globex-workbench .purchases-workspace .purchase-tabs button { font-size:12px; gap:3px; }
+ .globex-workbench .purchases-workspace .purchase-tabs svg { display:none; }
+ .price-watch form { flex-wrap:wrap; }
+}

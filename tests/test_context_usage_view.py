@@ -236,3 +236,14 @@ async def test_existing_assignment_is_read_only_and_keeps_contract_and_owner_che
     with pytest.raises(PromptRegistryError, match='工具契约'):
         await changed.existing_assignment('session', 'buyer')
     assert registry.path.read_bytes() == before
+
+async def test_legacy_conditions_only_expose_structured_values(context_env):
+    env = context_env
+    env.state.context.extend([UserMsg('buyer', '通勤背包预算300元，寄到日本。'),
+                              UserMsg('other', '预算500元，寄到美国。'),
+                              UserMsg('buyer', '再轻一点。')])
+    claim = await env.store.claim('session', buyer_id='buyer')
+    await env.store.save_claim(claim, env.state.model_dump_json())
+    result = await service_for(env, CountingFactory()).view('session', 'buyer')
+    assert result['conditions'] == {'budget': {'value': '300', 'currency': 'CNY'}, 'destination': {'value': 'JP'}}
+

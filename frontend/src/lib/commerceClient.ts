@@ -757,6 +757,7 @@ export class CommerceClient {
       const automated = new Set(Array.isArray(originData?.session_ids)
         ? originData.session_ids.filter((id): id is string => typeof id === "string")
         : this.serverHistory.filter(item => item.origin === "automation").map(item => item.id));
+      const previous = this.serverHistory.find(item => item.id === this.snapshot.sessionId);
       this.serverHistory = Array.isArray(data.sessions) ? data.sessions.filter(isRecord).flatMap((item) =>
         typeof item.id === "string" && typeof item.title === "string" && typeof item.updatedAt === "number"
           ? [{ id: item.id, title: item.title, updatedAt: item.updatedAt, source: "server" as const,
@@ -768,7 +769,14 @@ export class CommerceClient {
       const deleted = new Set(Array.isArray(data.deletedIds) ? data.deletedIds.filter((id): id is string => typeof id === "string") : []);
       if (deleted.has(this.snapshot.sessionId) || this.sessions.some(item => deleted.has(item.id))) this.removeSessions(deleted);
       this.update({ history: this.history(), historyError: null });
-      if (!restoreSession || historyRevision !== this.historyRevision) return;
+      if (historyRevision !== this.historyRevision) return;
+      if (!restoreSession) {
+        const current = this.serverHistory.find(item => item.id === this.snapshot.sessionId);
+          if (this.buyerId.startsWith("acct_") && previous && current && current.updatedAt > previous.updatedAt &&
+              !this.active && !this.snapshot.loadingOlder && !this.snapshot.recoverableRunId)
+            await this.loadSession(current.id, Math.min(100, Math.max(24, this.snapshot.messages.filter(m => m.role === "user").length + 1)));
+        return;
+      }
       const form = isRecord(formData?.form) ? formData.form : null;
       const latestHistoryTime = Math.max(0,...this.serverHistory.map(item=>item.updatedAt));
       const restoreForm = form && typeof form.session_id==="string" && !deleted.has(form.session_id) && typeof form.created_at==="number"
@@ -841,11 +849,11 @@ export class CommerceClient {
     }
   };
 
-  private async loadSession(id: string) {
+  private async loadSession(id: string, limit = 24) {
     const revision = ++this.historyRevision;
     this.update({loadingOlder:false});
     try {
-      const data = await this.journalRequest(`/sessions/${encodeURIComponent(id)}?limit=24`);
+      const data = await this.journalRequest(`/sessions/${encodeURIComponent(id)}?limit=${limit}`);
       if (revision !== this.historyRevision || id !== this.snapshot.sessionId || this.active) return;
       if (!isRecord(data.run) || data.run.threadId !== id) throw new Error("服务端运行记录与当前会话不一致");
       this.applyServerRun(data.run);
