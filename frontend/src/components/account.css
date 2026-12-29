@@ -10,4 +10,12 @@
 .account-page form div { display: flex; justify-content: space-between; gap: 8px; }
 .account-page [role=alert] { color: #ad3030; }
 .account-error { position: fixed; z-index: 50; bottom: 12px; right: 12px; padding: 12px; background: #fff; color: #a33; }
-.globex-workbench .topbar-actions .account-action { flex: none; display: inline-block; font-size: 13px; padding: 8px; border-radius: 0; }
+.sidebar-bottom .profile { position: relative; }
+.sidebar-bottom .profile-identity { flex: 1; min-width: 0; }
+.sidebar-bottom .profile-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-bottom .account-action { flex: none; min-height: 40px; padding: 6px 3px; white-space: nowrap; }
+/* 教学模式下整行可登录。登录后只让退出按钮触发注销。 */
+.sidebar-bottom .account-login::after { content: ""; position: absolute; inset: 0; }
+.sidebar-bottom .profile:has(.account-login:enabled:hover) { background: #eef0fa; }
+.sidebar-bottom .account-action:enabled:hover { text-decoration: underline; }
+.sidebar-bottom .account-action:focus-visible { outline: 2px solid #564cc7; outline-offset: 2px; }

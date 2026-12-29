@@ -529,11 +529,16 @@ export default function App({ account, accountAction, checkAccount }: {
           <div className="sidebar-note"><span className="sidebar-note-icon"><Icon name="spark" /></span><div><strong>让选择，轻一点。</strong><p>找好物，也找到自己的偏好。</p></div></div>
           <div className="profile">
             <span className="avatar">{account?.username.slice(0,1) ?? "泡"}</span>
-            <span>
+            <span className="profile-identity">
               <span className="profile-name">{account?.username ?? (import.meta.env.VITE_BUYER_ID || "pao-coder")}</span>
               <span className="profile-caption">{account ? "账号选购记录" : "教学模式"}</span>
             </span>
-            <Icon name="leaf" />
+            {accountAction ? (
+              <button type="button" className={account ? "account-action" : "account-action account-login"}
+                onClick={accountAction} disabled={busy}>
+                {account ? "退出登录" : "登录 / 注册"}
+              </button>
+            ) : <Icon name="leaf" />}
           </div>
         </div>
       </aside>
@@ -549,9 +554,6 @@ export default function App({ account, accountAction, checkAccount }: {
               <h1>{view === "shopping" ? agent.history.find(item => item.id === agent.sessionId)?.title ?? "新的选购" : navItems.find((item) => item.id === (view === "favorites" || view === "alerts" ? "orders" : view))?.label}</h1></div>
             </div>
             <div className="topbar-actions">
-              {accountAction && <button className="account-action" type="button" onClick={accountAction} disabled={busy}>
-                {account ? "退出登录" : "登录 / 注册"}
-              </button>}
               <button className="mobile-history-button icon-button" aria-label="搜索选购历史" onClick={() => setHistorySearchOpen(true)}><Icon name="clock" /></button>
               <button className="mobile-new-button icon-button" aria-label="新建选购" onClick={newShopping} disabled={busy}><Icon name="plus" /></button>
               <div className="location"><Icon name="pin" />{landedDestination ? `配送至 ${landedDestination}` : "探索世界好物"}</div>

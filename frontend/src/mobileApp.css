@@ -6,7 +6,6 @@
   .fresh-workbench .purchase-tabs { display: none; }
   .fresh-workbench .purchase-tabs:has(#alerts-tab) { display: flex; }
   .fresh-workbench .mobile-header-title { min-width: 0; }
-  .fresh-workbench .topbar-actions .account-action { white-space: nowrap; }
   .fresh-workbench .content { max-width: none; }
   .fresh-workbench .topbar { position: sticky; top: 0; z-index: 35; height: 52px; min-height: 52px; margin: -12px -16px 12px; padding: 0 16px; background: #fff; border-bottom: 1px solid #e0e7f2; gap: 8px; }
   .fresh-workbench .workspace-page-title { gap: 9px; }
